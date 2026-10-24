@@ -302,13 +302,13 @@ footer.foot{padding:24px;text-align:center;color:var(--muted);font-size:11.5px;}
     <!-- ============ SALES & ORDERS ============ -->
     <div class="tabpane" id="tab-sales">
       <div class="section">
-        <h2><span class="letter">a</span> Sales achieved vs. committed <span class="auto-tag">AUTO — sales tracker</span></h2>
-        <p class="hint">FY-to-date and this-month, pulled from the weekly commit sheet. Achieved = max closed-won per rep across that month's weeks (avoids double-counting a snapshot repeated in several weeks); committed = sum of everyone's Commit value for the month. See Data Health for a note on when this can lag the tracker's live HubSpot refresh.</p>
+        <h2><span class="letter">a</span> Sales achieved vs. committed <span class="auto-tag">AUTO — CoreV SalesForce</span></h2>
+        <p class="hint">FY-to-date and this-month, pulled live from CoreV SalesForce. Achieved = deals at a "won" stage whose close date falls in the period; committed / best case = everyone's Commit / Best case picks on the weekly commitment sheet for the month.</p>
         <div id="salesCards" class="grid cols-4"></div>
       </div>
       <div class="section">
         <h2><span class="letter">b</span> Commitments for Delivering XS1 and XP1</h2>
-        <p class="hint"><b>Committed</b> = unit forecasts reps enter on the weekly commit sheet for this month (forecastXS1 / forecastXP1), pulled from the sales tracker. <b>Closed</b> = actual units in the Delivery Tracker (the delivery CRM) that are past the OPEN stage — i.e. have left CoreV for the customer, whatever stage of onboarding they're at (Delivered - pending session, Delivered - installation pending, Postponed, or Closed) — one row per physical unit, so this is a confirmed count, not a forecast or a deal-level estimate.</p>
+        <p class="hint"><b>Committed</b> = XS1/XP1 unit counts on this month's Commit-slot picks in CoreV SalesForce's weekly commitment sheet (a rep's own count if typed, else auto-detected from the deal's line items by SKU). <b>Closed</b> = actual units in the Delivery Tracker (the delivery CRM) that are past the OPEN stage — i.e. have left CoreV for the customer, whatever stage of onboarding they're at (Delivered - pending session, Delivered - installation pending, Postponed, or Closed) — one row per physical unit, so this is a confirmed count, not a forecast or a deal-level estimate.</p>
         <div id="ordersCards" class="grid cols-4"></div>
         <div class="rtable-wrap"><table id="ordersTable"></table></div>
         <details style="margin-top:14px;">
@@ -376,8 +376,8 @@ footer.foot{padding:24px;text-align:center;color:var(--muted);font-size:11.5px;}
     <!-- ============ LEADS ============ -->
     <div class="tabpane" id="tab-leads">
       <div class="section">
-        <h2><span class="letter">f</span> Marketing leads generated this month <span class="auto-tag">AUTO — sales tracker</span></h2>
-        <p class="hint">From the Marketing Leads / follow-up pipeline, filtered to leads created this calendar month.</p>
+        <h2><span class="letter">f</span> Marketing leads generated this month <span class="auto-tag">AUTO — CoreV SalesForce</span></h2>
+        <p class="hint">From CoreV SalesForce's Marketing Leads pipeline, filtered to leads created this calendar month.</p>
         <div id="leadsCards" class="grid oneline"></div>
         <table id="leadsTable" style="margin-top:14px;"></table>
       </div>
@@ -387,7 +387,7 @@ footer.foot{padding:24px;text-align:center;color:var(--muted);font-size:11.5px;}
     <div class="tabpane" id="tab-team">
       <div class="section">
         <h2><span class="letter">g</span> Employee status, achievements &amp; closures <span class="auto-tag">AUTO + </span><span class="manual-tag">MANUAL notes</span></h2>
-        <p class="hint">Status/role from HR, deals closed this month derived from the sales tracker. Add a one-line achievement note per person — it's saved for next week too.</p>
+        <p class="hint">Status/role from HR, deals closed this month derived from CoreV SalesForce. Add a one-line achievement note per person — it's saved for next week too.</p>
         <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-bottom:10px;"><input type="checkbox" class="active-emp-filter" style="width:auto;" onchange="toggleActiveEmployeesFilter(this.checked)"> Show only active</label>
         <div id="teamList"></div>
         <button class="btn primary small" onclick="saveManualInputs()">Save notes</button>
@@ -454,8 +454,20 @@ const ONEDRIVE_CONFIG = {
 };
 
 // Read-only sources (the other tools own these files — we never write to them)
+//
+// v2.15.0 — the OxeFit Sales Tracker (sales-tracker.json, a single blob keyed
+// by month) was retired in Sep 2026: the team now works deals, commitments
+// and marketing leads in CoreV SalesForce (corevelocity.github.io/SalesForce),
+// which stores its own state as one JSON file per record type ("shard") in
+// the same OXEFIT/CoreVCRM OneDrive folder, plus a config.json carrying the
+// owners/stages roster. Sales, orders-committed and marketing-leads data
+// (sections a/b/f) and the sales side of employee closures (section g) now
+// read from these 4 files instead. See unwrapCRM().
 const SOURCES = {
-  sales   : '/OXEFIT/sales-tracker.json',
+  crmDeals      : '/OXEFIT/CoreVCRM/deals.json',
+  crmCommitments: '/OXEFIT/CoreVCRM/commitments.json',
+  crmLeads      : '/OXEFIT/CoreVCRM/leads.json',
+  crmConfig     : '/OXEFIT/CoreVCRM/config.json',
   hr      : '/OXEFIT/corev-hr.json',
   finance : '/OXEFIT/corev-finance-suite.json',
   delivery: '/OXEFIT/delivery-tracker.json'
@@ -523,8 +535,9 @@ function isAuthorizedUser(account) {
    (shown on the sign-in screen, the access-denied screen, and the app
    header — see applyVersionTags()).
 ════════════════════════════════════════════════════════════════════ */
-const APP_VERSION = '2.14.1';
+const APP_VERSION = '2.15.0';
 const CHANGELOG = [
+  { v: '2.15.0', date: '2026-09-29', notes: 'Switched sales, orders-committed, marketing-leads and the sales side of employee closures (sections a/b/f/g) from the retired OxeFit Sales Tracker over to CoreV SalesForce (corevelocity.github.io/SalesForce) — the new internal CRM, replacing HubSpot. Reads live from its deals/commitments/leads/config OneDrive files instead of the old single sales-tracker.json file. "Achieved" now means a deal at a won-marked stage with a close date in the period (was: max closed-won snapshot per rep per week); "Committed"/"Best case" now means the weekly commitment sheet\'s Commit/Best-case picks for the month; committed XS1/XP1 units now come from each commitment\'s own count or its deal\'s line items (SKU-matched), instead of a typed-in forecast field; employee closures now match by the CRM\'s own owner ID instead of a free-text rep name, and each employee\'s region now comes from their CoreV SalesForce profile first, falling back to the same built-in region list as before. Delivery-tracker-based figures (Units Closed, Delivery Tracker table) and everything in Finance/Cost Optimizing/Total Cost (Annual) are unaffected — those never read from the sales tracker' },
   { v: '2.14.1', date: '2026-09-21', notes: 'PowerPoint export: each slide now has a real title bar naming exactly what\'s on it, pulled straight from that slide\'s own section heading(s) — e.g. "a. Sales achieved vs. committed · b. Commitments for Delivering XS1 and XP1" — instead of no title at all' },
   { v: '2.14.0', date: '2026-09-21', notes: 'Added an "Export to PowerPoint" button next to Print / Save as PDF on the Weekly Report tab. It builds a .pptx in the same dark theme, one slide per group of sections: the executive summary dashboard alone on slide 1, then each pair of lettered sections sharing a slide (a+b, c+d, e+f), then the last section (g, Employee status & closures) alone on its own slide' },
   { v: '2.13.0', date: '2026-09-20', notes: 'PDF/print export now uses a dedicated wide page size (330mm × 460mm) instead of A4, so the 4-column card grids and the 7-column Cost Optimizing Targets table have real room instead of being cramped or flipped to landscape. Fixed two real margin bugs found in an exported PDF: a section\'s right-aligned date/period label (e.g. "This month: September 2026") could run past the page\'s printable edge and get clipped when the heading next to it was long — that row now wraps the label onto its own line instead of overflowing off the page; and the "Annual (fiscal-year-to-date)" sub-heading under Finance was rendering flush against the left page edge with no margin at all (every other heading has a small colored letter badge before it and was unaffected) — it now keeps the same margin as every other section heading. Section headings can no longer be separated from their table/cards by a page break either' },
@@ -574,7 +587,7 @@ const FY_START_MONTH = 0; // January (0-indexed) — Ahmed confirmed calendar-ye
 ════════════════════════════════════════════════════════════════════ */
 let msalInstance = null, msalAccount = null;
 let _sharedFileRefs = {}; // path -> {driveId,itemId}
-let RAW = { sales: null, hr: null, finance: null, delivery: null, own: null };
+let RAW = { crmDeals: null, crmCommitments: null, crmLeads: null, crmConfig: null, hr: null, finance: null, delivery: null, own: null };
 let HEALTH = {}; // path -> {status, note, counts}
 let computed = {}; // last computeAll() result, used by renderReport/export
 
@@ -746,16 +759,21 @@ async function writeJsonFile(filePath, obj) {
 ════════════════════════════════════════════════════════════════════ */
 async function refreshAll() {
   setSync('syncing', 'Loading…');
-  const [s, h, f, dl, o] = await Promise.all([
-    readJsonFile(SOURCES.sales), readJsonFile(SOURCES.hr), readJsonFile(SOURCES.finance), readJsonFile(SOURCES.delivery), readJsonFile(OWN_FILE)
+  const [cd, cc, cl, cf, h, f, dl, o] = await Promise.all([
+    readJsonFile(SOURCES.crmDeals), readJsonFile(SOURCES.crmCommitments), readJsonFile(SOURCES.crmLeads), readJsonFile(SOURCES.crmConfig),
+    readJsonFile(SOURCES.hr), readJsonFile(SOURCES.finance), readJsonFile(SOURCES.delivery), readJsonFile(OWN_FILE)
   ]);
-  HEALTH.sales = s; HEALTH.hr = h; HEALTH.finance = f; HEALTH.delivery = dl; HEALTH.own = o;
-  RAW.sales = s.ok ? s.data : null;
+  HEALTH.crmDeals = cd; HEALTH.crmCommitments = cc; HEALTH.crmLeads = cl; HEALTH.crmConfig = cf;
+  HEALTH.hr = h; HEALTH.finance = f; HEALTH.delivery = dl; HEALTH.own = o;
+  RAW.crmDeals = cd.ok ? cd.data : null;
+  RAW.crmCommitments = cc.ok ? cc.data : null;
+  RAW.crmLeads = cl.ok ? cl.data : null;
+  RAW.crmConfig = cf.ok ? cf.data : null;
   RAW.hr = h.ok ? h.data : null;
   RAW.finance = f.ok ? f.data : null;
   RAW.delivery = dl.ok ? dl.data : null;
   RAW.own = o.ok ? o.data : { manual: {}, snapshots: {} };
-  const anyOk = s.ok || h.ok || f.ok || dl.ok;
+  const anyOk = cd.ok || cc.ok || cl.ok || h.ok || f.ok || dl.ok;
   setSync(anyOk ? 'ok' : 'error', anyOk ? 'Synced ' + new Date().toLocaleTimeString() : 'Could not reach sources');
   rentDraft = null; annualCostDraft = null; // drop any in-progress add/remove edits, this is a fresh load
   computeAll();
@@ -809,18 +827,98 @@ function monthsOfFY(uptoDate) {
 function safeArr(x) { return Array.isArray(x) ? x : []; }
 function safeObj(x) { return (x && typeof x === 'object') ? x : {}; }
 
-// Sales envelope, same shape written by the sales tracker.
-function unwrapSalesEnvelope(remote) {
-  if (remote && typeof remote === 'object' && remote._envelope === 'oxefit-v1') {
-    return {
-      data: safeObj(remote.data),
-      followups: safeArr(remote.followups),
-      roster: safeObj(remote.roster),
-      products: safeArr(remote.products),
-      quotes: safeArr(remote.quotes)
-    };
-  }
-  return { data: safeObj(remote), followups: [], roster: {}, products: [], quotes: [] };
+/* ════════════════════════════════════════════════════════════════════
+   CoreV SalesForce (corevelocity.github.io/SalesForce) — replaces the
+   retired OxeFit Sales Tracker as of v2.15.0. It keeps one JSON "shard"
+   file per record type in the same OXEFIT/CoreVCRM OneDrive folder
+   (deals.json / commitments.json / leads.json), each shaped
+   { shard, v, at, rows:[...] }, plus config.json — a single document
+   carrying the owners/stages/unitLines roster (NOT a rows array). This
+   mirrors that app's own read/compute logic exactly (same field names,
+   same ISO-week math, same SKU-prefix unit matching) so the two tools
+   can never quietly disagree about what "closed" or "this month" means.
+════════════════════════════════════════════════════════════════════ */
+function unwrapCRM(rawDeals, rawCommitments, rawLeads, rawConfig) {
+  const shardRows = raw => safeArr(safeObj(raw).rows);
+  const cfg = safeObj(rawConfig);
+  return {
+    deals: shardRows(rawDeals),
+    commitments: shardRows(rawCommitments),
+    leads: shardRows(rawLeads),
+    owners: safeArr(cfg.owners),
+    stages: safeArr(cfg.stages).length ? safeArr(cfg.stages) : CRM_DEFAULT_STAGES,
+    unitLines: safeArr(cfg.unitLines).length ? safeArr(cfg.unitLines) : CRM_DEFAULT_UNIT_LINES
+  };
+}
+// Fallback stage list — only used if config.json hasn't loaded (e.g. a
+// failed fetch) — mirrors CoreV SalesForce's own DEFAULT_STAGES exactly,
+// id-for-id, so isWon/isLost still work even without a live config read.
+const CRM_DEFAULT_STAGES = [
+  { id: 'bd',       label: 'Business Development',       kind: 'open' },
+  { id: 'cold',     label: 'Cold Lead',                  kind: 'open' },
+  { id: 'referral', label: 'Channels & Referrals',       kind: 'open' },
+  { id: 'discover', label: 'Discovery & Identify',       kind: 'open' },
+  { id: 'demo',     label: 'Qualified & Demo Completed', kind: 'open' },
+  { id: 'proposal', label: 'Proposal Submitted',         kind: 'open' },
+  { id: 'commit',   label: 'Committed',                  kind: 'open' },
+  { id: 'won',      label: 'Closed Won',                 kind: 'won'  },
+  { id: 'lost',     label: 'Closed Lost',                kind: 'lost' }
+];
+const CRM_DEFAULT_UNIT_LINES = ['XS1', 'XP1'];
+function crmStageMap(stages) { const m = new Map(); stages.forEach(s => m.set(String(s.id), s)); return m; }
+function crmIsWon(deal, stageMap) { const s = stageMap.get(String(deal.stageId)); return !!s && s.kind === 'won'; }
+function crmIsLost(deal, stageMap) { const s = stageMap.get(String(deal.stageId)); return !!s && s.kind === 'lost'; }
+
+// ISO week ("YYYY-Www", Mon–Sun, week 1 = the week containing Jan 4th) —
+// ported verbatim from CoreV SalesForce's own weekRange(), since
+// commitments are recorded per-week there but this report buckets by
+// calendar month; a week is placed in the month its Monday falls in.
+function crmWeekRange(key) {
+  const m = /^(\d{4})-W(\d{1,2})$/.exec(String(key == null ? '' : key));
+  if (!m) return null;
+  const [y, w] = [+m[1], +m[2]];
+  const jan4 = new Date(Date.UTC(y, 0, 4));
+  const mon = new Date(jan4); mon.setUTCDate(jan4.getUTCDate() - ((jan4.getUTCDay() + 6) % 7) + (w - 1) * 7);
+  return { from: mon.toISOString().slice(0, 10) };
+}
+function crmWeekMonthKey(weekKey) {
+  const r = crmWeekRange(weekKey);
+  return r ? ymKeyFromISODate(r.from) : null;
+}
+
+// Unit counts (XS1/XP1 etc.) on a deal — ported verbatim from CoreV
+// SalesForce's autoUnits()/skuTokens()/lineMatches(): matches each line
+// item's SKU (falling back to its name) against the configured unit-line
+// codes as a whole underscore/hyphen-separated token, so "MENA-XS1-PEAK"
+// reads as 1 XS1 but "MENA-MEM-XLEAD" does not.
+function crmSkuTokens(s) { return String(s || '').toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean); }
+function crmLineMatches(item, code) {
+  const up = String(code).toUpperCase();
+  if (crmSkuTokens(item.sku).includes(up)) return true;
+  if (item.sku) return false;
+  return crmSkuTokens(item.name).includes(up);
+}
+function crmAutoUnits(deal, unitLines) {
+  const out = {};
+  if (!deal) return out;
+  unitLines.forEach(L => {
+    const n = safeArr(deal.items).filter(it => crmLineMatches(it, L)).reduce((a, it) => a + (Number(it.qty) || 0), 0);
+    if (n) out[L] = n;
+  });
+  return out;
+}
+// A commitment's own units override wins (a rep can type over the
+// auto-count); otherwise fall back to the linked deal's auto-detected
+// units — same precedence as CoreV SalesForce's unitsOf().
+function crmUnitsOf(commitment, deal, unitLines) {
+  if (commitment && commitment.units && typeof commitment.units === 'object' && Object.keys(commitment.units).length) return commitment.units;
+  return crmAutoUnits(deal, unitLines);
+}
+// A commitment's value — its own typed amount, else the linked deal's
+// amount — mirrors CoreV SalesForce's commitValue().
+function crmCommitValue(c, dealsById) {
+  const d = dealsById.get(String(c.dealId));
+  return Number(c.amount) || (d && Number(d.amount)) || 0;
 }
 
 // HR — tolerant of a couple of possible top-level shapes.
@@ -1045,54 +1143,54 @@ function computeAll() {
   const now = new Date();
   const thisMonthKey = monthKey(now);
   const fyMonths = monthsOfFY(now);
-  const sales = unwrapSalesEnvelope(RAW.sales);
+  const crm = unwrapCRM(RAW.crmDeals, RAW.crmCommitments, RAW.crmLeads, RAW.crmConfig);
   const hr = unwrapHR(RAW.hr);
   const fin = unwrapFinance(RAW.finance);
   const del = unwrapDelivery(RAW.delivery);
   const own = safeObj(RAW.own);
   const manual = safeObj(own.manual);
 
-  // ---- helper: flatten all rows for a given month key ----
-  function rowsForMonth(mk) {
-    const bucket = sales.data[mk];
-    if (!bucket || !Array.isArray(bucket.weeks)) return [];
-    return bucket.weeks.reduce((a, wk) => a.concat(Array.isArray(wk) ? wk : []), []);
-  }
-  function sumField(rows, field) { return rows.reduce((a, r) => a + (Number(r[field]) || 0), 0); }
-
-  // closedWon is written as a running month-to-date SNAPSHOT into each week's
-  // row, not an incremental weekly amount — the tracker's own exec dashboard
-  // takes the MAX per rep across that month's weeks (never sums them) so a
-  // stale copy sitting in another week slot can't double/triple-count.
-  // Mirrors execAggForMonth() in the sales tracker.
-  function closedWonForMonth(mk) {
-    const bucket = sales.data[mk];
-    if (!bucket || !Array.isArray(bucket.weeks)) return 0;
-    const maxByRep = {};
-    bucket.weeks.forEach(wk => {
-      (Array.isArray(wk) ? wk : []).forEach(r => {
-        if (!r || !r.rep) return;
-        const v = Number(r.closedWon) || 0;
-        maxByRep[r.rep] = Math.max(maxByRep[r.rep] || 0, v);
-      });
-    });
-    return Object.values(maxByRep).reduce((a, v) => a + v, 0);
-  }
-  function closedWonForMonths(mks) { return mks.reduce((a, mk) => a + closedWonForMonth(mk), 0); }
+  // ---- CRM lookups shared by (a), (b), (f) and (g) below ----
+  const crmStageIndex = crmStageMap(crm.stages);
+  const crmDealsById = new Map(crm.deals.map(d => [String(d.id), d]));
+  const crmDealMonth = d => ymKeyFromISODate(d.closeDate);
+  const wonDealsInMonths = (mks) => {
+    const set = new Set(mks);
+    return crm.deals.filter(d => crmIsWon(d, crmStageIndex) && set.has(crmDealMonth(d)));
+  };
+  const sumAmount = deals => deals.reduce((a, d) => a + (Number(d.amount) || 0), 0);
 
   // ---- (a) sales achieved vs committed ----
-  const thisMonthRows = rowsForMonth(thisMonthKey);
-  const fyRows = fyMonths.reduce((a, mk) => a.concat(rowsForMonth(mk)), []);
+  // "Achieved" = won deals whose close date falls in the period — the same
+  // basis CoreV SalesForce's own Executive Dashboard uses for closed-won.
+  // "Committed" / "best case" = the weekly commit sheet: one record per
+  // deal/rep/week/slot, still tracked in CoreV SalesForce exactly as it was
+  // in the old tracker — bucketed here by the calendar month each week's
+  // Monday falls in.
+  const thisMonthCommitments = crm.commitments.filter(c => crmWeekMonthKey(c.week) === thisMonthKey);
+  const sumSlot = (recs, slot) => recs.filter(c => (c.slot === 'best' ? 'best' : 'commit') === slot)
+    .reduce((a, c) => a + crmCommitValue(c, crmDealsById), 0);
   const salesA = {
-    fyAchieved: closedWonForMonths(fyMonths),
-    monthAchieved: closedWonForMonth(thisMonthKey),
-    monthCommitted: sumField(thisMonthRows, 'commitValue'),
-    monthBestCase: sumField(thisMonthRows, 'bestCaseValue')
+    fyAchieved: sumAmount(wonDealsInMonths(fyMonths)),
+    monthAchieved: sumAmount(wonDealsInMonths([thisMonthKey])),
+    monthCommitted: sumSlot(thisMonthCommitments, 'commit'),
+    monthBestCase: sumSlot(thisMonthCommitments, 'best')
   };
 
   // ---- (b) commitments for delivering XS1 / XP1 ----
-  function unitCounts(rows) { return { xs1: sumField(rows, 'forecastXS1'), xp1: sumField(rows, 'forecastXP1') }; }
-  const committedUnits = unitCounts(thisMonthRows);
+  // Unit counts (XS1/XP1) on this month's Commit-slot picks — a
+  // commitment's own typed unit count if a rep overrode it, else
+  // auto-detected from its deal's line items by SKU prefix.
+  function unitCounts(recs) {
+    const out = { xs1: 0, xp1: 0 };
+    recs.filter(c => (c.slot === 'best' ? 'best' : 'commit') === 'commit').forEach(c => {
+      const u = crmUnitsOf(c, crmDealsById.get(String(c.dealId)), crm.unitLines);
+      out.xs1 += Number(u.XS1) || 0;
+      out.xp1 += Number(u.XP1) || 0;
+    });
+    return out;
+  }
+  const committedUnits = unitCounts(thisMonthCommitments);
 
   // Closed/won units — FY-to-date lump sum, from the Delivery Tracker (the
   // actual "delivery CRM"): one row per physical unit handed to a customer,
@@ -1272,13 +1370,13 @@ function computeAll() {
   const costOptTotalPct = costOptTotals.current > 0 ? ((costOptTotals.current - costOptTotals.target) / costOptTotals.current * 100) : null;
 
   // ---- (e) FY targets ----
-  // FY sales target is now AUTO: last calendar year's full closedWon
-  // total (Jan-Dec of the year before this FY, from the sales tracker),
+  // FY sales target is now AUTO: last calendar year's full closed-won
+  // total (Jan-Dec of the year before this FY, from CoreV SalesForce),
   // grown by a growth % Ahmed enters by hand — replacing the old
   // sum-of-rep-goals figure (perfMeta.goals), which tracked reps'
   // individual monthly goals rather than a top-down FY growth target.
   function monthsOfCalendarYear(y) { const out = []; for (let m = 0; m <= 11; m++) out.push(y + '-' + m); return out; }
-  const lastYearAchieved = closedWonForMonths(monthsOfCalendarYear(now.getFullYear() - 1));
+  const lastYearAchieved = sumAmount(wonDealsInMonths(monthsOfCalendarYear(now.getFullYear() - 1)));
   const fyGrowthPct = (manual.fyGrowthPct === '' || manual.fyGrowthPct == null) ? null : Number(manual.fyGrowthPct);
   const fyTarget = lastYearAchieved * (1 + (fyGrowthPct || 0) / 100);
   // Cost reduction is now AUTO too — pulled straight from the Cost
@@ -1297,7 +1395,7 @@ function computeAll() {
   };
 
   // ---- (f) marketing leads this month ----
-  const leadsThisMonth = sales.followups.filter(l => {
+  const leadsThisMonth = crm.leads.filter(l => {
     const d = l.createdAt ? new Date(l.createdAt) : null;
     return d && monthKey(d) === thisMonthKey;
   });
@@ -1306,23 +1404,28 @@ function computeAll() {
   const leadsF = { total: leadsThisMonth.length, byStage: leadStages, list: leadsThisMonth };
 
   // ---- (g) employees ----
-  const roster = safeObj(sales.roster);
-  const teams = (roster.teams && Object.keys(roster.teams).length) ? roster.teams : FALLBACK_TEAMS;
-  const rosterNames = new Set();
-  Object.values(teams).forEach(list => safeArr(list).forEach(n => rosterNames.add(n)));
+  // Region now comes from each CRM owner's own "salesRegion" field
+  // (set in CoreV SalesForce → Settings → People) instead of the old
+  // tracker's roster.teams grouping; an owner with no region set yet
+  // falls back to the same FALLBACK_TEAMS lookup as before.
+  const ownersByRegionFallback = {};
+  Object.keys(FALLBACK_TEAMS).forEach(region => {
+    FALLBACK_TEAMS[region].forEach(n => { ownersByRegionFallback[n] = region; });
+  });
+  const rosterNames = new Set(crm.owners.filter(o => o.name).map(o => o.name));
 
-  // Roster lists sometimes use a short first name ("Fatima") while HR has
+  // CRM owner names sometimes use a short first name ("Fatima") while HR has
   // the full legal name ("Fatima Wardani") for the same person. Merge those
   // into one canonical record (the HR one, when it exists) instead of
   // listing the same person twice — matching by exact name, or by the
-  // roster name being the first word of the HR name.
+  // owner name being the first word of the HR name.
   function isNameAlias(shortName, fullName) {
     if (shortName === fullName) return true;
     const shortLower = shortName.trim().toLowerCase();
     const fullWords = fullName.trim().toLowerCase().split(/\s+/);
     return fullWords.length > 1 && fullWords[0] === shortLower;
   }
-  const nameAliases = {}; // canonical name -> [all names (roster/HR) referring to this person]
+  const nameAliases = {}; // canonical name -> [all names (CRM owner/HR) referring to this person]
   const unmatchedRosterNames = [];
   rosterNames.forEach(rn => {
     const hrMatch = hr.employees.find(e => e.name && isNameAlias(rn, e.name));
@@ -1336,15 +1439,22 @@ function computeAll() {
   unmatchedRosterNames.forEach(rn => { if (!nameAliases[rn]) nameAliases[rn] = [rn]; });
   const repNames = new Set(Object.keys(nameAliases));
 
+  // Closures are matched by CRM owner id (stable, not a typed string) —
+  // more reliable than the old tracker's free-text rep-name matching.
+  // A canonical name can map to more than one owner id only if two
+  // differently-cased/aliased owner records exist for the same person.
+  const ownerIdsByAlias = name => crm.owners.filter(o => o.name && (nameAliases[name] || [name]).includes(o.name)).map(o => String(o.id));
   function closuresThisMonth(name) {
-    const aliases = nameAliases[name] || [name];
-    return thisMonthRows.filter(r => aliases.includes(r.rep) && Number(r.closedWon) > 0).length;
+    const ids = new Set(ownerIdsByAlias(name));
+    if (!ids.size) return 0;
+    return crm.deals.filter(d => crmIsWon(d, crmStageIndex) && crmDealMonth(d) === thisMonthKey && ids.has(String(d.ownerId))).length;
   }
   const employeeNotes = safeObj(manual.employeeNotes);
   const teamG = Array.from(repNames).sort().map(name => {
     const hrRec = hr.employees.find(e => e.name === name);
     const aliases = nameAliases[name] || [name];
-    const region = Object.keys(teams).find(k => safeArr(teams[k]).some(n => aliases.includes(n))) || (hrRec && hrRec.department) || '—';
+    const ownerRec = crm.owners.find(o => aliases.includes(o.name));
+    const region = (ownerRec && ownerRec.salesRegion) || aliases.map(a => ownersByRegionFallback[a]).find(Boolean) || (hrRec && hrRec.department) || '—';
     return {
       name, region,
       status: hrRec ? hrRec.status : (aliases.some(a => ADMIN_REPS.includes(a)) ? 'Admin' : '—'),
@@ -1354,7 +1464,7 @@ function computeAll() {
     };
   });
 
-  computed = { now, thisMonthKey, fyMonths, salesA, ordersB, financeC, relocation, costOptTargets, costOptTotals, costOptTotalPct, targetsE, leadsF, teamG, sales, hr, fin, del };
+  computed = { now, thisMonthKey, fyMonths, salesA, ordersB, financeC, relocation, costOptTargets, costOptTotals, costOptTotalPct, targetsE, leadsF, teamG, crm, hr, fin, del };
   return computed;
 }
 
@@ -1780,7 +1890,7 @@ function renderShowroom() {
 function renderTargets() {
   const t = computed.targetsE;
   document.getElementById('targetCards').innerHTML = [
-    cardHtml('Last year closed (' + (computed.now.getFullYear() - 1) + ')', fmtAED(t.lastYearAchieved), 'Full-year closedWon, sales tracker', 'AUTO'),
+    cardHtml('Last year closed (' + (computed.now.getFullYear() - 1) + ')', fmtAED(t.lastYearAchieved), 'Full-year closed won, CoreV SalesForce', 'AUTO'),
     cardHtml('FY sales target', fmtAED(t.fyTarget), (t.fyGrowthPct == null ? 'Enter a growth % →' : (t.fyGrowthPct>=0?'+':'') + t.fyGrowthPct + '% over last year'), 'AUTO'),
     cardHtml('FY achieved', fmtAED(t.fyAchieved), pct(t.progressPct) + ' of target', 'AUTO')
   ].join('');
@@ -1810,7 +1920,10 @@ function renderTeam() {
 
 function renderHealth() {
   const rows = [
-    ['sales', SOURCES.sales, computed.sales.data ? Object.keys(computed.sales.data).length + ' month buckets, ' + computed.sales.followups.length + ' leads' : ''],
+    ['crmDeals', SOURCES.crmDeals, computed.crm.deals.length + ' deal(s)'],
+    ['crmCommitments', SOURCES.crmCommitments, computed.crm.commitments.length + ' commitment(s)'],
+    ['crmLeads', SOURCES.crmLeads, computed.crm.leads.length + ' lead(s)'],
+    ['crmConfig', SOURCES.crmConfig, computed.crm.owners.length + ' owner(s), ' + computed.crm.stages.length + ' stage(s)'],
     ['hr', SOURCES.hr, computed.hr.employees.length + ' employees'],
     ['finance', SOURCES.finance, Object.keys(computed.fin.v).length + ' saved fields'],
     ['delivery', SOURCES.delivery, computed.del.deliveries.length + ' delivery record(s)'],
@@ -1824,7 +1937,7 @@ function renderHealth() {
   const ob = computed.ordersB;
   document.getElementById('healthDetail').innerHTML = `<p class="hint">Raw finance fields read (performance.v): marketing override <code>pf_cenb_8</code> = ${computed.fin.v.pf_cenb_8 ?? '(using default '+CENTRAL_DEFAULTS.marketing+')'}. Finance's own combined central-pool rent field <code>pf_cenb_0</code> = ${computed.fin.v.pf_cenb_0 ?? '(not set)'} is no longer used in the cost total as of v1.8.0 — showroom rent (${fmtAED(computed.financeC.rentShowroom.cost)}) and warehouse rent (${fmtAED(computed.financeC.rentWarehouse.cost)}) are now entered as a list of quarters (due date + amount) on the Finance tab; as of v1.9.0 a quarter is pulled into Total cost automatically once it's within 30 days of its due date${computed.financeC.rentShowroom.activeQuarter ? ' (showroom\'s next unpaid quarter is due ' + computed.financeC.rentShowroom.activeQuarter.dueDate + (computed.financeC.rentShowroom.isDueSoon ? ', already counted' : ', not yet within 30 days') + ')' : ''}${computed.financeC.rentWarehouse.activeQuarter ? ' and warehouse\'s next unpaid quarter is due ' + computed.financeC.rentWarehouse.activeQuarter.dueDate + (computed.financeC.rentWarehouse.isDueSoon ? ', already counted' : ', not yet within 30 days') : ''} — no manual toggling needed each quarter, it just drops off once ticked "Paid". Each property also has an optional one-time lease-signing payment (quarterly payment / security deposit / agent fees) that only counts toward a month's cost when its "include" box is ticked.</p>
   <p class="hint">Salaries: read ${computed.hr.employees.length} employee record(s) from HR and reproduced HR's own "Due this month" total for ${fmtMonth(computed.now)} (matches HR's Monthly Salaries tab) — full monthly salary for anyone active the whole month, a prorated slice (active days ÷ days in month) for a joiner or leaver, plus onboarding cost (visa + insurance) in a joiner's first month. Employees are counted by start/end date, same as HR, not by status field.</p>
-  <p class="hint">Closed Won here is computed from the sales tracker's OneDrive file (max per rep, per month — matches its exec dashboard's fallback logic). The tracker's dashboard can also override this with a HubSpot-refreshed cache that lives only in your browser's local storage, never in the OneDrive file, so if you've recently clicked "Refresh from HubSpot" there this figure may still be a few deals behind. Ask if you want this pulled live from HubSpot instead for an exact match.</p>
+  <p class="hint">Closed Won here is every deal in CoreV SalesForce at a stage marked "won" whose close date falls in the period — read straight from its OneDrive files (deals.json + config.json's stage list), so it's live the moment a deal is moved to Closed Won there, with no separate refresh step.</p>
   <p class="hint">Closed XS1/XP1 units (FY lump sum): read from the <b>Delivery Tracker</b> (the delivery CRM) — ${computed.del.deliveries.length} delivery record(s) total, ${ob.closedDealsCount} past the OPEN stage (Delivered - pending session / Delivered - installation pending / Postponed / Closed), of which ${ob.closedDealsWithoutMapping} have no delivery date and can't be placed in a month, and ${ob.closed.unmapped} have a model name that isn't recognized as XS1 or XP1. FY-to-date = those records whose delivery date falls in Jan–${fmtMonth(computed.now)}, matching the scope of the FY Achieved (AED) figure above.</p>
   <p class="hint">Income to OxeFit (auto, all-time): mirrors Finance's Payouts &amp; OxeFit "Paid to OxeFit" KPI exactly — ${computed.financeC.oxefitIncome.dealsWithCost} of ${computed.financeC.oxefitIncome.dealsCount} closed deal(s) EVER (since day 0, no month or FY filter) have an OxeFit cost (device mapping or manual override), totalling ${fmtAED(computed.financeC.oxefitIncome.totalCost)} owed to OxeFit, of which ${fmtAED(computed.financeC.oxefitIncome.paid)} is paid (settled) and ${fmtAED(computed.financeC.oxefitIncome.outstanding)} is still outstanding. Unit costs come from Finance's Costing catalog (<code>costing.DATA</code>/<code>costing.SVC</code> × exchange rate); a deal with no device mapping and no manual cost override contributes AED 0 here, same as it would on Finance's own tab.${computed.financeC.incomeOxefitManual != null ? ' A manual override of ' + fmtAED(computed.financeC.incomeOxefitManual) + ' is currently active on the Finance tab — clear it to use this auto figure.' : ''}</p>
   <p class="hint">Orders to OxeFit (FY), on the Total Cost (Annual) tab: the same Payouts &amp; OxeFit cost math, restricted to deals whose Finance month label falls in this fiscal year (matching the Sales tab's FY scope) — ${computed.financeC.oxefitIncomeFY.dealsWithCost} of ${computed.financeC.oxefitIncomeFY.dealsCount} FY-closed deal(s) have an OxeFit cost, totalling ${fmtAED(computed.financeC.ordersToOxefitFY)} in orders (paid or not), of which ${fmtAED(computed.financeC.oxefitIncomeFY.paid)} is actually paid so far. The full order total — not just the paid portion — is the figure compared against Total cost (annual) — ${fmtAED(computed.financeC.annualCostTotal)} from ${computed.financeC.annualCostMonths.length} manually entered month(s), each with salaries/marketing/rent/onboarding/other-expenses columns — for the FY Gap (${(computed.financeC.gapFY>=0?'+':'')+fmtAED(computed.financeC.gapFY)}). The Finance tab's monthly Total cost is intentionally not compared against the all-time income figure for a "gap" any more, since the two cover different time windows.</p>`;
