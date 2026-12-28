@@ -1,0 +1,2528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OxeFit Weekly Report — CoreV</title>
+<style>
+:root{
+  --navy:#09193A; --blue:#5294FF; --hyper:#1D0FD3; --coral:#F04E23; --lblue:#82D3FF; --pearl:#EAEAE8;
+  --bg:#0B1226; --panel:#0F1A3D; --panel2:#121F4A; --line:#22315E; --text:#EAF1FF; --muted:#8FA3D6;
+  --ok:#2ECC71; --warn:#F2C744; --bad:#F04E23;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Arial,sans-serif;font-size:14px;}
+a{color:var(--lblue);}
+button{font-family:inherit;cursor:pointer;}
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600;transition:.15s;}
+.btn:hover{border-color:var(--blue);color:#fff;}
+.btn.primary{background:linear-gradient(135deg,var(--hyper),var(--blue));border:none;color:#fff;}
+.btn.coral{background:var(--coral);border:none;color:#fff;}
+.btn.small{padding:5px 10px;font-size:12px;}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+input,select,textarea{background:#0A1330;border:1px solid var(--line);color:var(--text);border-radius:6px;padding:7px 9px;font-family:inherit;font-size:13px;}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);}
+textarea{width:100%;resize:vertical;min-height:54px;}
+
+/* ---------- LOGIN ---------- */
+#loginScreen,.gatescreen{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;background:radial-gradient(circle at 30% 20%,#132455,var(--bg) 60%);}
+#loginScreen h1,.gatescreen h1{font-size:26px;margin:18px 0 6px;background:linear-gradient(90deg,var(--lblue),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent;}
+#loginScreen p,.gatescreen p{color:var(--muted);max-width:420px;margin:0 0 24px;}
+.version-tag{color:var(--muted);font-size:11px;letter-spacing:.02em;}
+#loginScreen .version-tag{margin-top:22px;}
+header.top .version-tag{margin-left:8px;padding:2px 7px;border:1px solid var(--line);border-radius:6px;}
+.logo-mark{width:56px;height:56px;border-radius:14px;background:linear-gradient(135deg,var(--hyper),var(--blue));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;color:#fff;}
+#setupNotice{display:none;max-width:520px;background:#2a1f0a;border:1px solid var(--warn);border-radius:10px;padding:14px 16px;color:#ffe8a3;font-size:12.5px;text-align:left;margin-bottom:16px;line-height:1.5;}
+#loginError{display:none;color:var(--bad);font-size:13px;margin-top:10px;max-width:420px;}
+
+/* ---------- APP SHELL ---------- */
+#app{display:none;min-height:100vh;flex-direction:column;}
+header.top{display:flex;align-items:center;gap:14px;padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;flex-wrap:wrap;}
+header.top .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px;}
+header.top .brand small{display:block;font-weight:500;color:var(--muted);font-size:11px;}
+.spacer{flex:1;}
+#syncBadge{font-size:11.5px;padding:5px 10px;border-radius:20px;border:1px solid var(--line);color:var(--muted);}
+#syncBadge.ok{border-color:var(--ok);color:var(--ok);}
+#syncBadge.syncing{border-color:var(--warn);color:var(--warn);}
+#syncBadge.error{border-color:var(--bad);color:var(--bad);}
+#periodLabel{font-size:12.5px;color:var(--muted);padding:5px 10px;border:1px solid var(--line);border-radius:20px;}
+.currency-toggle{display:flex;border:1px solid var(--line);border-radius:20px;overflow:hidden;}
+.currency-btn{background:none;border:none;color:var(--muted);padding:5px 12px;font-size:11.5px;font-weight:700;letter-spacing:.03em;}
+.currency-btn.active{background:var(--blue);color:#fff;}
+.currency-btn:not(.active):hover{color:#fff;}
+
+nav.tabs{display:flex;gap:4px;padding:0 20px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto;}
+nav.tabs button{background:none;border:none;color:var(--muted);padding:12px 14px;font-size:13px;font-weight:600;border-bottom:2px solid transparent;white-space:nowrap;}
+nav.tabs button.active{color:#fff;border-bottom-color:var(--blue);}
+nav.tabs button:hover{color:#fff;}
+
+main{padding:22px;max-width:1180px;width:100%;margin:0 auto;}
+.tabpane{display:none;}
+.tabpane.active{display:block;}
+
+.grid{display:grid;gap:14px;}
+.grid.cols-4{grid-template-columns:repeat(4,1fr);}
+.grid.cols-3{grid-template-columns:repeat(3,1fr);}
+.grid.cols-2{grid-template-columns:repeat(2,1fr);}
+@media(max-width:900px){.grid.cols-4,.grid.cols-3,.grid.cols-2{grid-template-columns:1fr 1fr;}}
+@media(max-width:600px){.grid.cols-4,.grid.cols-3,.grid.cols-2{grid-template-columns:1fr;}}
+.grid.oneline{display:flex;flex-wrap:nowrap;gap:14px;overflow-x:auto;}
+.grid.oneline .card{flex:1 1 0;min-width:130px;}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;}
+.card h3{margin:0 0 4px;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700;}
+.card .big{font-size:26px;font-weight:800;margin:4px 0;}
+.card .sub{font-size:12px;color:var(--muted);}
+.card .delta{font-size:12px;font-weight:700;}
+.delta.pos{color:var(--ok);}
+.delta.neg{color:var(--bad);}
+.section{margin:26px 0;}
+.section h2{font-size:16px;margin:0 0 4px;display:flex;align-items:center;gap:8px;}
+.section .letter{background:var(--blue);color:#fff;width:22px;height:22px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;}
+.section .hint{font-size:12px;color:var(--muted);margin:0 0 12px;}
+
+/* ---------- EXECUTIVE REPORT ---------- */
+.report-hero{background:linear-gradient(135deg,var(--navy),#0d1f4d 45%,#182f66 150%);border:1px solid var(--line);border-radius:16px;padding:26px 28px;margin-bottom:24px;position:relative;overflow:hidden;}
+.report-hero::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 88% -20%,rgba(82,148,255,.35),transparent 55%);pointer-events:none;}
+.income-banner{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:10px 16px;margin-bottom:16px;position:relative;}
+.income-banner .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--lblue);font-weight:700;}
+.income-banner .val{font-size:21px;font-weight:800;color:#fff;}
+.income-banner .sub{font-size:11.5px;color:var(--muted);margin-left:auto;}
+.report-hero .eyebrow{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--lblue);font-weight:700;position:relative;}
+.report-hero h1{margin:5px 0 3px;font-size:23px;position:relative;}
+.report-hero .meta-line{color:var(--muted);font-size:12.5px;position:relative;}
+.hero-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:20px;position:relative;}
+@media(max-width:1000px){.hero-kpis{grid-template-columns:repeat(3,1fr);}}
+@media(max-width:600px){.hero-kpis{grid-template-columns:repeat(2,1fr);}}
+.hero-kpi{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.12);border-radius:11px;padding:12px 14px;}
+.hero-kpi .lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--lblue);font-weight:700;}
+.hero-kpi .val{font-size:19px;font-weight:800;margin-top:3px;color:#fff;}
+.hero-kpi .foot{font-size:11px;color:var(--muted);margin-top:2px;}
+
+/* Donut/pie charts — used in the report's executive summary (target vs.
+   achieved, cost distribution) and again under Finance (cost distribution
+   in more detail). One shared markup shape: an SVG ring + a legend list. */
+.hero-charts{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:14px;position:relative;}
+@media(max-width:700px){.hero-charts{grid-template-columns:1fr;}}
+.chart-card{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.12);border-radius:11px;padding:14px 16px;}
+.chart-card h3{font-size:12.5px;margin:0 0 10px;color:#fff;}
+.rcard.chart-card h3, .card.chart-card h3{color:var(--text);}
+.chart-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+.chart-row svg{flex:none;}
+.chart-legend{display:flex;flex-direction:column;gap:7px;font-size:12px;min-width:150px;flex:1;}
+.chart-legend .legend-row{display:flex;align-items:center;gap:8px;}
+.chart-legend .swatch{width:10px;height:10px;border-radius:2px;flex:none;}
+.chart-legend .legend-label{color:inherit;}
+.chart-legend .legend-val{color:var(--muted);margin-left:auto;white-space:nowrap;font-size:11.5px;}
+.chart-empty{color:var(--muted);font-size:12px;padding:8px 0;}
+
+.rsec{margin:0 0 32px;}
+.rsec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:14px;padding-bottom:9px;border-bottom:1px solid var(--line);}
+.rsec-head .letter{background:linear-gradient(135deg,var(--hyper),var(--blue));color:#fff;width:25px;height:25px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:800;flex:none;}
+.rsec-head h2{font-size:15.5px;margin:0;}
+/* A secondary heading used mid-section (e.g. "Annual (fiscal-year-to-date)"
+   under Finance), with no visible letter badge. It still gets an invisible
+   one (kept in the layout, just not painted) rather than dropping the
+   badge span entirely — a bare single-child .rsec-head reproducibly loses
+   its left inset in Chromium's PDF export (confirmed: it renders flush
+   against the physical page edge, ignoring the page margin, while every
+   other .rsec-head — which all have at least a letter badge alongside the
+   h2 — renders correctly). Keeping the same two-child shape sidesteps
+   whatever triggers that. */
+.rsec-head .letter.ghost{visibility:hidden;}
+.rsec-subhead{margin-top:18px;}
+.rsec-head .rsub{margin-left:auto;font-size:11.5px;color:var(--muted);text-align:right;}
+.rtable-wrap{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:12px;}
+.rtable-wrap table{margin:0;}
+.rtable-wrap th, .rtable-wrap td{padding:9px 14px;}
+.rtable-wrap .empty{padding:16px;color:var(--muted);font-size:12.5px;text-align:center;}
+
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);}
+th{color:var(--muted);font-weight:700;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;}
+tr:hover td{background:rgba(255,255,255,.02);}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700;}
+.badge.ok{background:rgba(46,204,113,.15);color:var(--ok);}
+.badge.warn{background:rgba(242,199,68,.15);color:var(--warn);}
+.badge.bad{background:rgba(240,78,35,.15);color:var(--bad);}
+.badge.muted{background:rgba(143,163,214,.15);color:var(--muted);}
+.progress{height:8px;border-radius:6px;background:#0A1330;overflow:hidden;border:1px solid var(--line);}
+.progress > div{height:100%;background:linear-gradient(90deg,var(--hyper),var(--blue));}
+.field-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px;}
+.field{display:flex;flex-direction:column;gap:4px;min-width:150px;}
+.field label{font-size:11.5px;color:var(--muted);font-weight:600;}
+.note{font-size:12px;color:var(--muted);background:rgba(82,148,255,.08);border:1px solid rgba(82,148,255,.25);border-radius:8px;padding:10px 12px;margin:10px 0;}
+.warnnote{font-size:12px;color:var(--warn);background:rgba(242,199,68,.08);border:1px solid rgba(242,199,68,.3);border-radius:8px;padding:10px 12px;margin:10px 0;}
+.manual-tag{font-size:10px;background:var(--coral);color:#fff;padding:1px 7px;border-radius:10px;font-weight:700;margin-left:6px;vertical-align:middle;}
+.auto-tag{font-size:10px;background:var(--blue);color:#fff;padding:1px 7px;border-radius:10px;font-weight:700;margin-left:6px;vertical-align:middle;}
+.emp-card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:8px;}
+.emp-card .row1{display:flex;justify-content:space-between;align-items:center;gap:10px;}
+.emp-card .name{font-weight:700;}
+.emp-card .meta{color:var(--muted);font-size:12px;}
+pre.raw{max-height:260px;overflow:auto;background:#050A1C;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:11px;color:#9fb4e8;}
+footer.foot{padding:24px;text-align:center;color:var(--muted);font-size:11.5px;}
+
+/* A dedicated wide page size for this report — wider than A4 so the
+   4-column card grids and the 7-column Cost Optimizing Targets table have
+   real breathing room, without resorting to a landscape flip (which just
+   rotates a narrow A4 rather than giving the layout more usable width). */
+@page{ size: 330mm 460mm; margin: 14mm 12mm; }
+
+/* Print / report export — only the Weekly Report tab's content prints,
+   regardless of which tab is active on screen, and it keeps the same dark
+   navy theme + colors shown on screen rather than switching to a plain
+   white/black "print-friendly" look. */
+@media print{
+  /* Force the browser to actually paint background colors and text colors
+     instead of stripping/adjusting them for a lighter "print-friendly"
+     rendering — without this, some browsers' print/PDF pipeline can drop
+     background fills and even foreground text colors (this was very
+     likely why the report title once went missing on export). */
+  *{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;color-adjust:exact !important;}
+  header.top, nav.tabs, .no-print{display:none !important;}
+  main{max-width:100%;padding:0;}
+  html, body{background:var(--bg) !important;font-size:12.5px;}
+  /* Keep sections/cards from splitting awkwardly across a page break —
+     everything else (backgrounds, borders, text/badge colors, chart
+     colors) is left exactly as it renders on screen. */
+  .report-hero, .card, .rcard, .rtable-wrap, .hero-kpi, .income-banner, .chart-card{page-break-inside:avoid;break-inside:avoid;}
+  /* Never let a section's heading print separately from its table/cards.
+     A first attempt used page-break-after:avoid directly on the heading,
+     which works logically but triggers a real Chromium/Skia print bug:
+     whenever that rule forces a heading to become the very first thing on
+     a new page, the heading loses its left inset and renders flush
+     against the page edge (this is what looked like a broken left
+     margin). Treating the whole lettered section as one unsplittable
+     block sidesteps it — page-break-inside:avoid doesn't have that bug
+     (cards and tables already relied on it above with no issue), and it
+     keeps a heading and its content together just as well. Sections are
+     all short enough to fit on one page of this wider layout; if one
+     ever isn't, the browser falls back to breaking inside it normally
+     rather than leaving a large gap. */
+  .rsec{page-break-inside:avoid;break-inside:avoid;}
+  /* Section headers (letter + title + a right-aligned date/period label)
+     were occasionally wide enough — a long title plus a long label like
+     "This month: September 2026" — to push that right-hand label past the
+     page's printable edge, clipping it against the page boundary (this is
+     what looked like a broken right margin). Letting the row wrap keeps
+     the label fully on the page, dropping to its own line under the title
+     if there isn't room beside it, instead of running off the edge. */
+  .rsec-head{flex-wrap:wrap;row-gap:2px;}
+  .rsec-head .rsub{flex:0 0 auto;max-width:100%;margin-left:auto;}
+  /* A little less table/card density than the screen version, still
+     comfortably smaller than full size now that the page itself is wider
+     — enough headroom for the widest report table (Cost Optimizing
+     Targets, 7 columns) without cramming everything else. */
+  table{font-size:11.5px;}
+  .rtable-wrap th, .rtable-wrap td{padding:7px 10px;}
+  .card{padding:12px 14px;}
+  .card .big{font-size:20px;}
+  .hero-kpi{padding:10px 11px;}
+  .hero-kpi .val{font-size:17px;}
+  .rsec-head h2, .rsec-subhead h2{font-size:14px;}
+  .report-hero h1{font-size:21px;}
+  .report-hero{padding:20px 22px;}
+  /* The hero's decorative radial-glow overlay is screen-only flourish;
+     hiding it on export avoids any risk of it interfering with the title
+     text sitting underneath it. */
+  .report-hero::after{display:none !important;}
+  .tabpane{display:none !important;}
+  #tab-report{display:block !important;}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<div id="loginScreen">
+  <div class="logo-mark">CV</div>
+  <h1>OxeFit Weekly Report</h1>
+  <p>Pulls live from your Sales, HR and Finance tools on OneDrive and rolls them into the weekly report for OxeFit. Sign in with your CoreV Microsoft account to continue.</p>
+  <div id="setupNotice"></div>
+  <button class="btn primary" id="btnSignIn" onclick="signInOneDrive()"><span>Sign in with Microsoft</span></button>
+  <div id="loginError"></div>
+  <div class="version-tag" id="versionTagLogin"></div>
+</div>
+
+<!-- ================= ACCESS DENIED ================= -->
+<div id="accessDenied" class="gatescreen" style="display:none;">
+  <div class="logo-mark">CV</div>
+  <h1>Access restricted</h1>
+  <p>This report is restricted to Ahmed, Kamal and Sami. Signed in as <b id="deniedUser">—</b>, which isn't on that list — sign out and try a different CoreV account, or ask Ahmed to add you.</p>
+  <button class="btn primary" onclick="signOut()">Sign out</button>
+  <div class="version-tag" id="versionTagDenied"></div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <div class="logo-mark" style="width:34px;height:34px;font-size:14px;border-radius:9px;">CV</div>
+      <div>OxeFit Weekly Report<small id="userLine">—</small></div>
+    </div>
+    <span class="version-tag" id="versionTagApp"></span>
+    <div class="spacer"></div>
+    <div class="currency-toggle" role="group" aria-label="Display currency">
+      <button type="button" class="currency-btn" data-cur="AED" onclick="setDisplayCurrency('AED')">AED</button>
+      <button type="button" class="currency-btn" data-cur="USD" onclick="setDisplayCurrency('USD')">USD</button>
+    </div>
+    <span id="periodLabel">—</span>
+    <span id="syncBadge">offline</span>
+    <button class="btn small" onclick="refreshAll()">Refresh data</button>
+    <button class="btn small" onclick="signOut()">Sign out</button>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="report">Weekly Report</button>
+    <button class="tab-btn" data-tab="sales">Sales &amp; Orders</button>
+    <button class="tab-btn" data-tab="finance">Finance</button>
+    <button class="tab-btn" data-tab="annualcost">Total Cost (Annual)</button>
+    <button class="tab-btn" data-tab="showroom">Showroom / Warehouse</button>
+    <button class="tab-btn" data-tab="targets">Targets</button>
+    <button class="tab-btn" data-tab="leads">Marketing Leads</button>
+    <button class="tab-btn" data-tab="team">Employees</button>
+    <button class="tab-btn" data-tab="health">Data Health</button>
+  </nav>
+
+  <main>
+
+    <!-- ============ REPORT (a-g combined, printable) ============ -->
+    <div class="tabpane active" id="tab-report">
+      <div class="no-print" style="display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap;">
+        <button class="btn primary" onclick="window.print()">🖨 Print / Save as PDF</button>
+        <button class="btn" onclick="exportToPowerPoint(this)">📊 Export to PowerPoint</button>
+        <button class="btn" onclick="saveSnapshot()">💾 Save this week's snapshot</button>
+        <button class="btn" onclick="downloadJson()">⬇ Export report JSON</button>
+        <span class="sub" id="lastSnapshotLine" style="color:var(--muted);font-size:12px;"></span>
+      </div>
+
+      <div id="reportBody"><!-- rendered by renderReport() --></div>
+    </div>
+
+    <!-- ============ SALES & ORDERS ============ -->
+    <div class="tabpane" id="tab-sales">
+      <div class="section">
+        <h2><span class="letter">a</span> Sales achieved vs. committed <span class="auto-tag">AUTO — CoreV SalesForce</span></h2>
+        <p class="hint">FY-to-date and this-month, pulled live from CoreV SalesForce. Achieved = deals at a "won" stage whose close date falls in the period; committed / best case = everyone's Commit / Best case picks on the weekly commitment sheet for the month.</p>
+        <div id="salesCards" class="grid cols-4"></div>
+      </div>
+      <div class="section">
+        <h2><span class="letter">b</span> Commitments for Delivering XS1 and XP1</h2>
+        <p class="hint"><b>Committed</b> = XS1/XP1 unit counts on this month's Commit-slot picks in CoreV SalesForce's weekly commitment sheet (a rep's own count if typed, else auto-detected from the deal's line items by SKU). <b>Closed</b> = actual units in the Delivery Tracker (the delivery CRM) that are past the OPEN stage — i.e. have left CoreV for the customer, whatever stage of onboarding they're at (Delivered - pending session, Delivered - installation pending, Postponed, or Closed) — one row per physical unit, so this is a confirmed count, not a forecast or a deal-level estimate.</p>
+        <div id="ordersCards" class="grid cols-4"></div>
+        <div class="rtable-wrap"><table id="ordersTable"></table></div>
+        <details style="margin-top:14px;">
+          <summary style="cursor:pointer;color:var(--blue);font-size:13px;">Show every Delivery Tracker record behind this count (for auditing against the live tracker)</summary>
+          <div class="rtable-wrap" style="margin-top:8px;"><table id="ordersAuditTable"></table></div>
+        </details>
+      </div>
+    </div>
+
+    <!-- ============ FINANCE ============ -->
+    <div class="tabpane" id="tab-finance">
+      <div class="section">
+        <h2><span class="letter">c</span> Finance — cost vs. income (OxeFit)</h2>
+        <p class="hint">Scoped to this month only — see <b>Total Cost (Annual)</b> for the fiscal-year view.</p>
+        <div id="financeCards" class="grid cols-4"></div>
+        <div id="rentForms" style="margin-top:14px;"></div>
+        <div class="card" style="margin-top:14px;">
+          <h3>Manual override</h3>
+          <div class="field-row">
+            <div class="field"><label>Income to OxeFit override (AED) — leave blank to use Finance's auto figure</label><input type="number" id="mIncomeOxefit" step="1"></div>
+            <div class="field"><label>Notes on this week's finance figures</label><input type="text" id="mFinanceNote" style="min-width:280px;"></div>
+            <button class="btn primary small" onclick="saveManualInputs()">Save</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ TOTAL COST (ANNUAL) ============ -->
+    <div class="tabpane" id="tab-annualcost">
+      <div class="section">
+        <h2>Total Cost (Annual) <span class="manual-tag">MANUAL</span></h2>
+        <p class="hint">Fiscal-year view (Jan 1 through today) — add one row per month as it closes out.</p>
+        <div id="annualCostCards" class="grid cols-4"></div>
+        <div id="annualCostForms" style="margin-top:14px;"></div>
+      </div>
+    </div>
+
+    <!-- ============ SHOWROOM / WAREHOUSE ============ -->
+    <div class="tabpane" id="tab-showroom">
+      <div class="section">
+        <h2><span class="letter">d</span> Cost Optimizing Targets <span class="manual-tag">MANUAL — you update this weekly</span></h2>
+        <p class="hint">Tracks cost optimization across Dubai showroom, Abu Dhabi showroom, Warehouse (relocation to replacement premises — ties into the leasing brief / agent outreach work) and Salaries. Enter each item's current cost and target/optimized cost — the % optimized and the lump-sum total below are computed from those.</p>
+        <div id="costOptCards" class="grid cols-4"></div>
+        <div id="relocationForms" style="margin-top:14px;"></div>
+        <button class="btn primary small" onclick="saveManualInputs()">Save cost optimizing targets</button>
+      </div>
+    </div>
+
+    <!-- ============ TARGETS ============ -->
+    <div class="tabpane" id="tab-targets">
+      <div class="section">
+        <h2><span class="letter">e</span> FY target progress <span class="auto-tag">AUTO</span></h2>
+        <p class="hint">FY sales target = last year's closedWon × (1 + growth % you set below).</p>
+        <div id="targetCards" class="grid cols-3"></div>
+        <div class="card" style="margin-top:14px;">
+          <h3>Growth target <span class="manual-tag">MANUAL</span></h3>
+          <div class="field-row">
+            <div class="field"><label>Growth % over last year</label><input type="number" id="mFyGrowthPct" step="0.1" placeholder="e.g. 20"></div>
+            <div class="field"><label>Or this year's target in AED (wins over the growth %)</label><input type="number" id="mFyFixedTarget" step="1" placeholder="e.g. 8000000"></div>
+            <button class="btn primary small" onclick="saveManualInputs()">Save</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ LEADS ============ -->
+    <div class="tabpane" id="tab-leads">
+      <div class="section">
+        <h2><span class="letter">f</span> Marketing leads generated this month <span class="auto-tag">AUTO — CoreV SalesForce</span></h2>
+        <p class="hint">From CoreV SalesForce's Marketing Leads pipeline, filtered to leads created this calendar month.</p>
+        <div id="leadsCards" class="grid oneline"></div>
+        <table id="leadsTable" style="margin-top:14px;"></table>
+      </div>
+    </div>
+
+    <!-- ============ EMPLOYEES ============ -->
+    <div class="tabpane" id="tab-team">
+      <div class="section">
+        <h2><span class="letter">g</span> Employee status, achievements &amp; closures <span class="auto-tag">AUTO + </span><span class="manual-tag">MANUAL notes</span></h2>
+        <p class="hint">Status/role from HR, deals closed this month derived from CoreV SalesForce. Add a one-line achievement note per person — it's saved for next week too.</p>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-bottom:10px;"><input type="checkbox" class="active-emp-filter" style="width:auto;" onchange="toggleActiveEmployeesFilter(this.checked)"> Show only active</label>
+        <div id="teamList"></div>
+        <button class="btn primary small" onclick="saveManualInputs()">Save notes</button>
+      </div>
+    </div>
+
+    <!-- ============ DATA HEALTH ============ -->
+    <div class="tabpane" id="tab-health">
+      <div class="section">
+        <h2>Data Health</h2>
+        <p class="hint">What actually loaded from each source file this session — check this first if a number looks wrong.</p>
+        <div id="healthCards" class="grid cols-4"></div>
+        <div id="healthDetail"></div>
+      </div>
+      <div class="section">
+        <h2>Version history</h2>
+        <p class="hint">Currently running <b id="versionTagHealth"></b>. Restricted to Ahmed, Kamal and Sami.</p>
+        <div class="rtable-wrap"><table id="changelogTable"></table></div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="foot">OxeFit Weekly Report · built for Core Velocity (CoreV) · reads Sales / HR / Finance tools on the shared OneDrive · <span class="version-tag" id="versionTagFooter"></span></footer>
+</div>
+
+<!-- MSAL.js — same CDN + fallback + version pinned by the other CoreV tools -->
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js"></script>
+<script>
+  if (typeof msal === 'undefined') {
+    document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/msal-browser/2.38.3/msal-browser.min.js"><\/script>');
+  }
+</script>
+
+<!-- html2canvas + PptxGenJS — used only by "Export to PowerPoint" on the
+     Weekly Report tab, same CDN + fallback pattern as MSAL above. Neither
+     is needed for anything else the page does, so they're loaded but only
+     exercised when that button is clicked. -->
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script>
+  if (typeof html2canvas === 'undefined') {
+    document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script>');
+  }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+<script>
+  if (typeof PptxGenJS === 'undefined') {
+    document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js"><\/script>');
+  }
+</script>
+<script>
+/* ════════════════════════════════════════════════════════════════════
+   CONFIG
+   Reuses the exact same Azure app registration / tenant / shared-drive
+   pattern as the other CoreV tools (sales tracker, CoreVHR, Finance) so
+   sign-in works the same way and the same team can access it.
+════════════════════════════════════════════════════════════════════ */
+const ONEDRIVE_CONFIG = {
+  clientId    : 'cd1b7f5f-5ff9-4066-ab4f-06f270a94fcb',
+  authority   : 'https://login.microsoftonline.com/core-velocity.com',
+  redirectUri : window.location.origin + window.location.pathname,
+  sharedDriveUser: 'demo@core-velocity.com',
+  scopes      : ['Files.ReadWrite.All', 'User.Read']
+};
+
+// Read-only sources (the other tools own these files — we never write to them)
+//
+// v2.15.0 — the OxeFit Sales Tracker (sales-tracker.json, a single blob keyed
+// by month) was retired in Sep 2026: the team now works deals, commitments
+// and marketing leads in CoreV SalesForce (corevelocity.github.io/SalesForce),
+// which stores its own state as one JSON file per record type ("shard") in
+// the same OXEFIT/CoreVCRM OneDrive folder, plus a config.json carrying the
+// owners/stages roster. Sales, orders-committed and marketing-leads data
+// (sections a/b/f) and the sales side of employee closures (section g) now
+// read from these 4 files instead. See unwrapCRM().
+const SOURCES = {
+  crmDeals      : '/OXEFIT/CoreVCRM/deals.json',
+  crmCommitments: '/OXEFIT/CoreVCRM/commitments.json',
+  crmLeads      : '/OXEFIT/CoreVCRM/leads.json',
+  crmConfig     : '/OXEFIT/CoreVCRM/config.json',
+  crmQuotes     : '/OXEFIT/CoreVCRM/quotes.json',
+  hr      : '/OXEFIT/corev-hr.json',
+  finance : '/OXEFIT/corev-finance-suite.json',
+  delivery: '/OXEFIT/delivery-tracker.json'
+};
+// This tool's own file — manual inputs + weekly snapshot history
+const OWN_FILE = '/OXEFIT/oxefit-weekly-report.json';
+
+// Default central-cost baseline mirrored from the Finance tool's own hardcoded
+// defaults (CENTRAL array). Overridden automatically if Finance has saved an
+// edited value for this field (performance.v.pf_cenb_8). Rent used to live
+// here too (pf_cenb_0, a single combined showroom+warehouse figure), but as
+// of v1.8.0 showroom and warehouse rent are tracked separately and entered
+// manually on the Finance tab (see manual.rent in computeAll) since each is
+// agreed annually but due quarterly — Finance's central pool no longer feeds
+// the rent cost calculation.
+const CENTRAL_DEFAULTS = { marketing: 32000 };
+
+// Display currency toggle — all figures are entered and stored in AED;
+// this only affects how fmtAED() renders them. Fixed peg, matches the
+// UAE Central Bank's official AED/USD rate.
+const USD_RATE = 3.67; // 1 USD = 3.67 AED
+let displayCurrency = 'AED';
+try { displayCurrency = localStorage.getItem('oxefitDisplayCurrency') || 'AED'; } catch (e) {}
+
+// Employee status & closures — "show only active" filter (runtime display
+// preference only, not saved to the shared file; defaults to showing
+// everyone, same as before this existed).
+let showOnlyActiveEmployees = false;
+function toggleActiveEmployeesFilter(checked) {
+  showOnlyActiveEmployees = !!checked;
+  document.querySelectorAll('.active-emp-filter').forEach(cb => { cb.checked = showOnlyActiveEmployees; });
+  renderTeam();
+  renderReport();
+}
+function setDisplayCurrency(cur) {
+  displayCurrency = (cur === 'USD') ? 'USD' : 'AED';
+  try { localStorage.setItem('oxefitDisplayCurrency', displayCurrency); } catch (e) {}
+  document.querySelectorAll('.currency-btn').forEach(b => b.classList.toggle('active', b.dataset.cur === displayCurrency));
+  renderAll(); // the toggle only appears once #app (and its data) is already showing
+}
+
+// Reps excluded from headcount/commission views in the sales tracker (admins)
+const ADMIN_REPS = ['Gladys','Ahmed','Sami','Kamal'];
+const FALLBACK_TEAMS = { 'Dubai': ['Fatima','Marios','Hasan','Katy','Milena'], 'Abu Dhabi': ['Wafiq','Jawdat','Hussean'] };
+
+// Cost Optimizing Targets — the 4 line items Ahmed tracks manually
+// (current cost → target/optimized cost, a target date, and progress).
+// Shared by computeAll(), the entry form and the printable report so the
+// three stay in lockstep.
+const COST_OPT_ITEMS = ['Dubai showroom', 'Abu Dhabi showroom', 'Warehouse', 'Salaries'];
+
+// This tool is restricted to Ahmed, Kamal and Sami only — UPNs match the
+// same core-velocity.com tenant addresses used as REP_EMAILS keys in the
+// sales tracker. Checked case-insensitively against the signed-in MSAL
+// account's username (its UPN/email) in isAuthorizedUser().
+const ALLOWED_USERS = ['ahmed@core-velocity.com', 'kamal@core-velocity.com', 'sami@core-velocity.com'];
+function isAuthorizedUser(account) {
+  const upn = String((account && account.username) || '').trim().toLowerCase();
+  return !!upn && ALLOWED_USERS.includes(upn);
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   VERSIONING — bump APP_VERSION and add a line to CHANGELOG with every
+   release so Ahmed/Kamal/Sami can see at a glance which build they're on
+   (shown on the sign-in screen, the access-denied screen, and the app
+   header — see applyVersionTags()).
+════════════════════════════════════════════════════════════════════ */
+const APP_VERSION = '2.16.0';
+const CHANGELOG = [
+  { v: '2.16.0', date: '2026-12-28', notes: 'Sales, commitments and the yearly target now count without VAT: each deal value is matched to its SalesForce quote to see whether it holds VAT (list on the Data Health tab). Numbers checked against every source tool. Deleted SalesForce rows no longer count (they inflated This month committed and Committed XP1); a deal committed in two weeks of a month counts once. Orders to OxeFit counts every won deal once, takes the machines from the SalesForce quote or deal when Finance has no device list, and drops deals marked lost. New: units ordered (won deals) beside units delivered. Marketing reads Finance\'s current cost-centre field, or the month\'s actual spend when typed. Total cost (annual) counts this year only and fills a missing month from HR, rent and Finance. The cost-optimizing total adds salaries per year (x 12), not one month. A yearly sales target in AED can be set. The same person no longer shows twice in the employee table. Snapshots and downloads keep the figures only, not HR, client or lead records.' },
+  { v: '2.15.0', date: '2026-09-29', notes: 'Switched sales, orders-committed, marketing-leads and the sales side of employee closures (sections a/b/f/g) from the retired OxeFit Sales Tracker over to CoreV SalesForce (corevelocity.github.io/SalesForce) — the new internal CRM, replacing HubSpot. Reads live from its deals/commitments/leads/config OneDrive files instead of the old single sales-tracker.json file. "Achieved" now means a deal at a won-marked stage with a close date in the period (was: max closed-won snapshot per rep per week); "Committed"/"Best case" now means the weekly commitment sheet\'s Commit/Best-case picks for the month; committed XS1/XP1 units now come from each commitment\'s own count or its deal\'s line items (SKU-matched), instead of a typed-in forecast field; employee closures now match by the CRM\'s own owner ID instead of a free-text rep name, and each employee\'s region now comes from their CoreV SalesForce profile first, falling back to the same built-in region list as before. Delivery-tracker-based figures (Units Closed, Delivery Tracker table) and everything in Finance/Cost Optimizing/Total Cost (Annual) are unaffected — those never read from the sales tracker' },
+  { v: '2.14.1', date: '2026-09-21', notes: 'PowerPoint export: each slide now has a real title bar naming exactly what\'s on it, pulled straight from that slide\'s own section heading(s) — e.g. "a. Sales achieved vs. committed · b. Commitments for Delivering XS1 and XP1" — instead of no title at all' },
+  { v: '2.14.0', date: '2026-09-21', notes: 'Added an "Export to PowerPoint" button next to Print / Save as PDF on the Weekly Report tab. It builds a .pptx in the same dark theme, one slide per group of sections: the executive summary dashboard alone on slide 1, then each pair of lettered sections sharing a slide (a+b, c+d, e+f), then the last section (g, Employee status & closures) alone on its own slide' },
+  { v: '2.13.0', date: '2026-09-20', notes: 'PDF/print export now uses a dedicated wide page size (330mm × 460mm) instead of A4, so the 4-column card grids and the 7-column Cost Optimizing Targets table have real room instead of being cramped or flipped to landscape. Fixed two real margin bugs found in an exported PDF: a section\'s right-aligned date/period label (e.g. "This month: September 2026") could run past the page\'s printable edge and get clipped when the heading next to it was long — that row now wraps the label onto its own line instead of overflowing off the page; and the "Annual (fiscal-year-to-date)" sub-heading under Finance was rendering flush against the left page edge with no margin at all (every other heading has a small colored letter badge before it and was unaffected) — it now keeps the same margin as every other section heading. Section headings can no longer be separated from their table/cards by a page break either' },
+  { v: '2.12.0', date: '2026-09-20', notes: 'PDF/print export now defaults to A4 portrait (was drifting to landscape because the widest report table didn\'t fit portrait width) — tightened table/card padding and font sizes so everything fits without landscape. Section headings can no longer get stranded at the bottom of a page with their table pushed to the next one — a heading now always moves down onto the same page as its content' },
+  { v: '2.11.0', date: '2026-09-20', notes: 'PDF/print export now keeps the same dark navy theme and colors shown on screen instead of switching to a plain white/black "print-friendly" look — cards, the hero banner, badges, and the donut charts all export in their real colors' },
+  { v: '2.10.0', date: '2026-09-20', notes: 'Removed the duplicate cost-distribution donut chart under Finance — cost vs. income in the Weekly Report (kept the one in the executive summary). Fixed the Employee status & closures table (report + Team tab) showing the same person twice under a short roster name and their full HR name (e.g. "Fatima" / "Fatima Wardani", "Wafiq" / "Wafiq Adel Ismail Mohamed Yahia") — these are now merged into a single row using the HR record\'s status/region and combined closure count' },
+  { v: '2.9.0', date: '2026-09-20', notes: 'Trimmed several long paragraph descriptions down to one line: Finance, Total Cost (Annual) and FY target progress tabs. Removed the yellow "Income to OxeFit above is all-time cumulative..." note from the Finance tab. Removed the redundant "MANUAL" badge next to the Finance tab\'s "Manual override" header. Removed the "Cost reduction vs target" card from the Targets tab (already shown as the Cost Optimizing Target hero KPI and on the Cost Optimizing Targets tab). Removed the Owner column from the Marketing Leads table' },
+  { v: '2.8.0', date: '2026-09-20', notes: 'Added two donut charts to the Weekly Report\'s executive summary: FY Target vs. Achieved (a progress ring, green once the target is met) and Total Cost Distribution (this month) across Salaries / Showroom rent / Warehouse rent / Marketing, each with a legend and percentages; the same cost-distribution chart is repeated under Finance — cost vs. income for a closer look. Also hardened print/PDF export: forced print-color-adjust so foreground text colors can\'t be silently dropped by the browser\'s print pipeline (this was very likely why the report title went missing on export), removed a decorative background overlay that only exists on screen, and stopped the hero section from splitting across a page break' },
+  { v: '2.7.0', date: '2026-09-20', notes: 'Weekly Report dashboard reworked: "Paid to OxeFit (FY)" is now "Orders to OxeFit (FY)" — the full value of every deal closed this FY, paid or still outstanding (was paid-only before), and the Finance Gap (FY) is now Orders to OxeFit (FY) minus Total cost (annual) to match; "Leads This Month" relabeled "Marketing Leads Generated (this month)"; added a new full-width "Income to OxeFit (all-time)" banner above the report title, spanning the whole hero section; any negative figure (Finance Gap, cost-optimizing %) now shows in red both on screen and in the printed/exported PDF (previously the print stylesheet flattened all report colors to black); the Total Cost (Annual) tab and report section\'s "Income to OxeFit (FY-to-date)" card is likewise now "Orders to OxeFit (FY)"; Marketing leads this month\'s per-stage cards now lay out in a single row instead of wrapping' },
+  { v: '2.6.0', date: '2026-09-20', notes: 'Removed the "Cost reduction · achieved / target" card from the printable report\'s FY target progress section — it\'s already shown as the "Cost Optimizing Target (going forward)" hero KPI above it. Added a "Show only active" filter checkbox to Employee status, achievements & closures, on both the Employees tab and the printable report table; a save with the filter on no longer drops notes for hidden (non-active) employees' },
+  { v: '2.5.0', date: '2026-09-20', notes: 'Removed the "first draft, sanity-check the AUTO figures" guidance note from the top of the Weekly Report. Reworked the report\'s hero KPI row into 8 boxes in a fixed order: Target Set (FY), FY Achieved, This Month Achieved, Paid to OxeFit (FY), Units Closed (FY), Leads This Month, Finance Gap (FY), Cost Optimizing Target (going forward)' },
+  { v: '2.4.0', date: '2026-09-20', notes: '"FY target progress" reworked: FY sales target is now AUTO — last calendar year\'s full closedWon total × (1 + a growth % you enter), replacing the old sum-of-rep-goals figure; a new "Last year closed" card shows the base figure it grows from. Cost reduction vs target is now also AUTO, pulled straight from the Cost Optimizing Targets lump sum (section d) instead of two separate manual fields — target = current cost minus target cost across all 4 items, achieved = that reduction weighted by each item\'s own % complete' },
+  { v: '2.3.0', date: '2026-09-20', notes: 'Added an AED / USD display toggle in the header (fixed rate 1 USD = 3.67 AED). All figures are still entered and stored in AED — the toggle only changes how amounts are displayed across the dashboard and the printable weekly report; your choice is remembered on this device' },
+  { v: '2.2.0', date: '2026-09-20', notes: '"Showroom & warehouse relocation" renamed to "Cost Optimizing Targets" and extended with a 4th line item, Salaries, alongside Dubai showroom / Abu Dhabi showroom / Warehouse. Each item now shows a computed % optimized (current cost → target cost) in green, plus a lump-sum total row across all 4 — on both the entry form (with a new summary-card row) and the printable weekly report, which also gets a new "Cost Optimized (lump sum)" hero KPI' },
+  { v: '2.1.1', date: '2026-09-20', notes: 'Reworked the v2.1.0 Other Expenses tab into a 5th column ("Other expenses") right next to Onboarding cost in the Total Cost (Annual) monthly ledger, instead of a separate tab — one row per month covers everything now. Removed the redundant "Monthly ledger subtotal" card from the Total Cost (Annual) dashboard (any old Other Expenses tab data is migrated into the new column automatically on first save)' },
+  { v: '2.1.0', date: '2026-09-20', notes: 'Total Cost (Annual) tab: the monthly cost ledger gets a 4th column, Onboarding cost, alongside salaries/marketing/rent; added a new Other Expenses tab for ad-hoc, dated one-off costs (same add/remove-row pattern) that also roll into Total cost (annual) and the FY Gap' },
+  { v: '2.0.0', date: '2026-09-20', notes: 'Finance restructured to fix the monthly-cost-vs-all-time-income mismatch: "Total cost" is now explicitly "Total cost (this month)"; a new Total Cost (Annual) tab holds a manually entered month-by-month ledger (salaries/marketing/rent paid — same add/remove-row pattern as rent quarters) that sums to an annual total; Income to OxeFit now also has an FY-to-date variant (deals closed this fiscal year only) alongside the existing all-time figure; the Finance Gap is now Income to OxeFit (FY-to-date) − Total cost (annual), an apples-to-apples per-FY comparison, replacing the old monthly-cost-vs-all-time-income gap' },
+  { v: '1.9.0', date: '2026-09-20', notes: 'Rent quarters are now a list you enter ahead of time (due date + amount, add as many as you like — e.g. all 4 for the year) instead of one field to update each quarter; each quarter is pulled into Total cost automatically once it\'s within 30 days of its due date, and drops off once ticked "Paid" — no manual toggling required' },
+  { v: '1.8.0', date: '2026-09-20', notes: '"Showroom + warehouse rent" split into two separate, manually-entered line items (rent is agreed annually but due quarterly — enter this quarter\'s amount + due date whenever it changes); each also gets a one-time-payment breakdown (quarterly payment / security deposit / agent fees) with an opt-in toggle to include it in that month\'s total cost' },
+  { v: '1.7.1', date: '2026-09-19', notes: 'Salaries fixed to match HR’s own "Due this month" total exactly (prorated for joiners/leavers by calendar days, plus onboarding cost in the joining month) instead of a flat sum of active employees’ monthly salary' },
+  { v: '1.7.0', date: '2026-09-19', notes: 'Income to OxeFit is now AUTO — mirrors Finance’s Payouts & OxeFit "Paid to OxeFit" figure exactly (device-mapped cost x milestone schedule x collected %), with a manual override still available for weeks Finance hasn’t synced' },
+  { v: '1.6.0', date: '2026-09-19', notes: 'Restricted sign-in to Ahmed, Kamal and Sami; added version number display' },
+  { v: '1.5.0', date: '2026-09-19', notes: 'Sign-in switched to redirect-only (no popup) — fixes browser popup blockers breaking Microsoft sign-in' },
+  { v: '1.4.0', date: '2026-09-18', notes: '"Closed" units broadened to any Delivery Tracker status except OPEN; added a per-record audit table under Orders' },
+  { v: '1.3.0', date: '2026-09-18', notes: 'Units Closed now sourced from the Delivery Tracker (one row per physical unit) instead of Finance’s Payouts & OxeFit mapping, which was overcounting' },
+  { v: '1.2.0', date: '2026-09-17', notes: 'Weekly Report tab redesigned as an executive summary; Orders section retitled to "Commitments for Delivering XS1 and XP1" and rescoped to this month + FY-closed' },
+  { v: '1.1.0', date: '2026-09-17', notes: 'Fixed FY achieved and this-month-committed figures (0-indexed month keys; closed-won de-duplicated per rep per month)' },
+  { v: '1.0.0', date: '2026-09-17', notes: 'Initial build' }
+];
+function applyVersionTags() {
+  const label = 'v' + APP_VERSION;
+  ['versionTagLogin', 'versionTagDenied', 'versionTagApp', 'versionTagHealth', 'versionTagFooter'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = label;
+  });
+  const tbl = document.getElementById('changelogTable');
+  if (tbl) {
+    tbl.innerHTML = `<tr><th>Version</th><th>Date</th><th>Changes</th></tr>` +
+      CHANGELOG.map(c => `<tr><td>${c.v === APP_VERSION ? '<b>v' + esc(c.v) + ' (current)</b>' : 'v' + esc(c.v)}</td><td>${esc(c.date)}</td><td>${esc(c.notes)}</td></tr>`).join('');
+  }
+}
+
+const FY_START_MONTH = 0; // January (0-indexed) — Ahmed confirmed calendar-year FY
+
+/* ════════════════════════════════════════════════════════════════════
+   STATE
+════════════════════════════════════════════════════════════════════ */
+let msalInstance = null, msalAccount = null;
+let _sharedFileRefs = {}; // path -> {driveId,itemId}
+let RAW = { crmDeals: null, crmCommitments: null, crmLeads: null, crmConfig: null, crmQuotes: null, hr: null, finance: null, delivery: null, own: null };
+let HEALTH = {}; // path -> {status, note, counts}
+let computed = {}; // last computeAll() result, used by renderReport/export
+
+/* ════════════════════════════════════════════════════════════════════
+   AUTH  (adapted from sales-tracker.html — same tenant/app/shared drive)
+════════════════════════════════════════════════════════════════════ */
+async function initOneDrive() {
+  if (!ONEDRIVE_CONFIG.clientId) { showSetupNotice(); return; }
+  try {
+    msalInstance = new msal.PublicClientApplication({
+      auth: { clientId: ONEDRIVE_CONFIG.clientId, authority: ONEDRIVE_CONFIG.authority, redirectUri: ONEDRIVE_CONFIG.redirectUri },
+      cache: { cacheLocation: 'localStorage' }
+    });
+    await msalInstance.initialize();
+    let redirectRes = null;
+    try { redirectRes = await msalInstance.handleRedirectPromise(); } catch(_) {}
+    if (redirectRes && redirectRes.account) { msalAccount = redirectRes.account; await launchApp(); return; }
+    const accts = msalInstance.getAllAccounts();
+    if (accts.length) { msalAccount = accts[0]; await launchApp(); }
+  } catch (e) {
+    console.error('MSAL init failed', e);
+    showLoginError('Sign-in setup failed: ' + (e && e.message ? e.message : e));
+  }
+}
+
+// PRIMARY (and only) sign-in flow: loginRedirect. Popups are blocked by
+// default in most browsers (and Edge/Chrome's Cross-Origin-Opener-Policy
+// breaks loginPopup against login.microsoftonline.com even when the popup
+// isn't outright blocked) — this is the same fix already proven out in the
+// sales tracker. The browser navigates away to Microsoft, the user signs
+// in there, then lands back here where initOneDrive()'s
+// handleRedirectPromise() (called on page load) picks up the result and
+// calls launchApp(). Nothing runs after loginRedirect() on this page —
+// the redirect return is a fresh page load.
+async function signInOneDrive() {
+  if (!msalInstance) { showLoginError('OneDrive is not configured on this page yet.'); return; }
+  const btn = document.getElementById('btnSignIn');
+  const lbl = btn && btn.querySelector('span');
+  const origLbl = lbl ? lbl.textContent : '';
+  try {
+    if (btn) btn.disabled = true;
+    if (lbl) lbl.textContent = 'Redirecting…';
+    // Clear any stuck interaction flag left over from a prior aborted
+    // attempt (e.g. the tab was closed mid-redirect) — otherwise MSAL can
+    // throw "interaction_in_progress" and the sign-in button looks dead.
+    try {
+      Object.keys(sessionStorage)
+        .filter(k => k.startsWith('msal.') && k.includes('interaction.status'))
+        .forEach(k => sessionStorage.removeItem(k));
+    } catch(_) {}
+    await msalInstance.loginRedirect({ scopes: ONEDRIVE_CONFIG.scopes, prompt: 'select_account' });
+    // browser navigates away — no code below this runs on this page load
+  } catch (e) {
+    console.error('Sign-in error', e);
+    showLoginError('Sign-in failed: ' + ((e && (e.errorMessage || e.message)) || 'unknown error'));
+    if (btn) btn.disabled = false;
+    if (lbl) lbl.textContent = origLbl || 'Sign in with Microsoft';
+  }
+}
+
+function signOut() {
+  try { if (msalInstance && msalAccount) msalInstance.logoutRedirect({ account: msalAccount }); } catch(_) {}
+  location.reload();
+}
+
+// Token refresh also stays redirect-only when the silent cache lookup
+// fails (e.g. a lapsed session) — no acquireTokenPopup fallback, so a
+// mid-session re-auth can't get eaten by a popup blocker either.
+async function getAccessToken() {
+  const req = { scopes: ONEDRIVE_CONFIG.scopes, account: msalAccount };
+  try { return (await msalInstance.acquireTokenSilent(req)).accessToken; }
+  catch (e) {
+    await msalInstance.acquireTokenRedirect(req);
+    throw new Error('redirecting'); // browser is navigating away
+  }
+}
+
+function showSetupNotice() {
+  const el = document.getElementById('setupNotice');
+  el.style.display = 'block';
+  el.textContent = 'OneDrive isn’t configured on this page (clientId missing) — running in local-only mode.';
+}
+function showLoginError(msg) {
+  const el = document.getElementById('loginError');
+  el.style.display = 'block'; el.textContent = msg;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   GRAPH READ/WRITE — generalized version of the shared-file pattern
+   used by the sales tracker (resolveSharedFileRef / drive root fallback).
+   Every path lives in the same OXEFIT folder on demo@core-velocity.com.
+════════════════════════════════════════════════════════════════════ */
+function sharedItemContentUrl(ref) {
+  return `https://graph.microsoft.com/v1.0/drives/${encodeURIComponent(ref.driveId)}/items/${encodeURIComponent(ref.itemId)}/content`;
+}
+function driveRootUrl(filePath) {
+  const upn = ONEDRIVE_CONFIG.sharedDriveUser;
+  return `https://graph.microsoft.com/v1.0/users/${encodeURIComponent(upn)}/drive/root:${filePath}:/content`;
+}
+async function resolveSharedFileRef(tok, filePath, force) {
+  const fname = (filePath.split('/').pop() || '').toLowerCase();
+  if (_sharedFileRefs[filePath] && !force) return _sharedFileRefs[filePath];
+  try {
+    const res = await fetch('https://graph.microsoft.com/v1.0/me/drive/sharedWithMe', { headers: { Authorization: 'Bearer ' + tok } });
+    if (!res.ok) return null;
+    const body = await res.json();
+    const items = (body && Array.isArray(body.value)) ? body.value : [];
+    for (const it of items) {
+      const ri = it.remoteItem || it;
+      const name = (it.name || ri.name || '').toLowerCase();
+      const driveId = ri.parentReference && ri.parentReference.driveId;
+      const itemId = ri.id;
+      if (!driveId || !itemId) continue;
+      if (name === fname) { _sharedFileRefs[filePath] = { driveId, itemId }; return _sharedFileRefs[filePath]; }
+      if (ri.folder) {
+        try {
+          const ch = await fetch(`https://graph.microsoft.com/v1.0/drives/${encodeURIComponent(driveId)}/items/${encodeURIComponent(itemId)}/children`, { headers: { Authorization: 'Bearer ' + tok } });
+          if (ch.ok) {
+            const kids = await ch.json();
+            const hit = (kids.value || []).find(k => (k.name || '').toLowerCase() === fname);
+            if (hit) { _sharedFileRefs[filePath] = { driveId, itemId: hit.id }; return _sharedFileRefs[filePath]; }
+          }
+        } catch(_) {}
+      }
+    }
+  } catch(_) {}
+  return null;
+}
+async function readJsonFile(filePath) {
+  try {
+    const tok = await getAccessToken();
+    const ref = await resolveSharedFileRef(tok, filePath);
+    let res;
+    if (ref) {
+      res = await fetch(sharedItemContentUrl(ref), { headers: { Authorization: 'Bearer ' + tok } });
+      if (res.status === 404) {
+        const fresh = await resolveSharedFileRef(tok, filePath, true);
+        if (fresh) res = await fetch(sharedItemContentUrl(fresh), { headers: { Authorization: 'Bearer ' + tok } });
+      }
+    }
+    if (!ref || res.status === 404) {
+      res = await fetch(driveRootUrl(filePath), { headers: { Authorization: 'Bearer ' + tok } });
+    }
+    if (res.status === 404) return { ok: false, status: 404, note: 'File not found at ' + filePath };
+    if (res.status === 403) return { ok: false, status: 403, note: 'No access to ' + filePath + ' — ask admin to share the OXEFIT folder with you.' };
+    if (!res.ok) return { ok: false, status: res.status, note: 'HTTP ' + res.status + ' reading ' + filePath };
+    const json = await res.json();
+    return { ok: true, data: json };
+  } catch (e) {
+    return { ok: false, status: 0, note: (e && e.message) || String(e) };
+  }
+}
+async function writeJsonFile(filePath, obj) {
+  try {
+    const tok = await getAccessToken();
+    const ref = await resolveSharedFileRef(tok, filePath) || { seed: true };
+    const url = ref.driveId ? sharedItemContentUrl(ref) : driveRootUrl(filePath);
+    const res = await fetch(url, { method: 'PUT', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(obj) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return true;
+  } catch (e) {
+    console.error('write failed', filePath, e);
+    return false;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   LOAD ALL SOURCES
+════════════════════════════════════════════════════════════════════ */
+async function refreshAll() {
+  setSync('syncing', 'Loading…');
+  const [cd, cc, cl, cf, cq, h, f, dl, o] = await Promise.all([
+    readJsonFile(SOURCES.crmDeals), readJsonFile(SOURCES.crmCommitments), readJsonFile(SOURCES.crmLeads), readJsonFile(SOURCES.crmConfig), readJsonFile(SOURCES.crmQuotes),
+    readJsonFile(SOURCES.hr), readJsonFile(SOURCES.finance), readJsonFile(SOURCES.delivery), readJsonFile(OWN_FILE)
+  ]);
+  HEALTH.crmDeals = cd; HEALTH.crmCommitments = cc; HEALTH.crmLeads = cl; HEALTH.crmConfig = cf; HEALTH.crmQuotes = cq;
+  HEALTH.hr = h; HEALTH.finance = f; HEALTH.delivery = dl; HEALTH.own = o;
+  RAW.crmDeals = cd.ok ? cd.data : null;
+  RAW.crmCommitments = cc.ok ? cc.data : null;
+  RAW.crmLeads = cl.ok ? cl.data : null;
+  RAW.crmConfig = cf.ok ? cf.data : null; RAW.crmQuotes = cq.ok ? cq.data : null;
+  RAW.hr = h.ok ? h.data : null;
+  RAW.finance = f.ok ? f.data : null;
+  RAW.delivery = dl.ok ? dl.data : null;
+  RAW.own = o.ok ? o.data : { manual: {}, snapshots: {} };
+  const anyOk = cd.ok || cc.ok || cl.ok || h.ok || f.ok || dl.ok;
+  setSync(anyOk ? 'ok' : 'error', anyOk ? 'Synced ' + new Date().toLocaleTimeString() : 'Could not reach sources');
+  rentDraft = null; annualCostDraft = null; // drop any in-progress add/remove edits, this is a fresh load
+  computeAll();
+  renderAll();
+}
+
+function setSync(state, label) {
+  const b = document.getElementById('syncBadge');
+  b.className = state; b.textContent = label;
+}
+
+async function launchApp() {
+  document.getElementById('loginScreen').style.display = 'none';
+  // Access is restricted to Ahmed, Kamal and Sami — checked here, the one
+  // choke point both sign-in paths go through (a fresh loginRedirect
+  // return, and an already-signed-in account found silently on load), so
+  // an unauthorized account never reaches refreshAll() and never touches
+  // OneDrive data.
+  if (!isAuthorizedUser(msalAccount)) {
+    document.getElementById('app').style.display = 'none';
+    document.getElementById('deniedUser').textContent = (msalAccount && msalAccount.username) || 'unknown account';
+    document.getElementById('accessDenied').style.display = 'flex';
+    return;
+  }
+  document.getElementById('accessDenied').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  document.getElementById('userLine').textContent = (msalAccount && msalAccount.username) || '';
+  document.getElementById('periodLabel').textContent = fmtMonth(new Date()) + ' · FY' + new Date().getFullYear();
+  await refreshAll();
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   HELPERS — dates, formatting, parsing
+════════════════════════════════════════════════════════════════════ */
+// Sales tracker month-bucket keys are `${year}-${month}` with month
+// ZERO-indexed (its own getMonthKey() = `${y}-${m}`, called with
+// JS Date.getMonth() values — Jan=0 ... Dec=11). No +1 here, on purpose.
+function monthKey(d) { return d.getFullYear() + '-' + d.getMonth(); }
+function fmtMonth(d) { return d.toLocaleString('en-GB', { month: 'long', year: 'numeric' }); }
+function fmtAED(n) {
+  n = Number(n) || 0;
+  if (displayCurrency === 'USD') return 'USD ' + Math.round(n / USD_RATE).toLocaleString('en-US');
+  return 'AED ' + Math.round(n).toLocaleString('en-US');
+}
+function pct(n) { return (Number(n) || 0).toFixed(0) + '%'; }
+function monthsOfFY(uptoDate) {
+  const out = []; const y = uptoDate.getFullYear();
+  for (let m = FY_START_MONTH; m <= uptoDate.getMonth(); m++) out.push(y + '-' + m);
+  return out;
+}
+function safeArr(x) { return Array.isArray(x) ? x : []; }
+function safeObj(x) { return (x && typeof x === 'object') ? x : {}; }
+
+/* ════════════════════════════════════════════════════════════════════
+   CoreV SalesForce (corevelocity.github.io/SalesForce) — replaces the
+   retired OxeFit Sales Tracker as of v2.15.0. It keeps one JSON "shard"
+   file per record type in the same OXEFIT/CoreVCRM OneDrive folder
+   (deals.json / commitments.json / leads.json), each shaped
+   { shard, v, at, rows:[...] }, plus config.json — a single document
+   carrying the owners/stages/unitLines roster (NOT a rows array). This
+   mirrors that app's own read/compute logic exactly (same field names,
+   same ISO-week math, same SKU-prefix unit matching) so the two tools
+   can never quietly disagree about what "closed" or "this month" means.
+════════════════════════════════════════════════════════════════════ */
+function unwrapCRM(rawDeals, rawCommitments, rawLeads, rawConfig, rawQuotes) {
+  // SalesForce never removes a row, it marks it _del (its own live() skips
+  // those). v2.15.0 read them too, so deleted commitments were still counted.
+  const shardRows = raw => safeArr(safeObj(raw).rows).filter(x => x && !x._del);
+  const cfg = safeObj(rawConfig);
+  return {
+    deals: shardRows(rawDeals),
+    commitments: shardRows(rawCommitments),
+    leads: shardRows(rawLeads),
+    quotes: shardRows(rawQuotes),
+    owners: safeArr(cfg.owners).filter(o => o && !o._del),
+    stages: safeArr(cfg.stages).length ? safeArr(cfg.stages) : CRM_DEFAULT_STAGES,
+    unitLines: safeArr(cfg.unitLines).length ? safeArr(cfg.unitLines) : CRM_DEFAULT_UNIT_LINES
+  };
+}
+// Fallback stage list — only used if config.json hasn't loaded (e.g. a
+// failed fetch) — mirrors CoreV SalesForce's own DEFAULT_STAGES exactly,
+// id-for-id, so isWon/isLost still work even without a live config read.
+const CRM_DEFAULT_STAGES = [
+  { id: 'bd',       label: 'Business Development',       kind: 'open' },
+  { id: 'cold',     label: 'Cold Lead',                  kind: 'open' },
+  { id: 'referral', label: 'Channels & Referrals',       kind: 'open' },
+  { id: 'discover', label: 'Discovery & Identify',       kind: 'open' },
+  { id: 'demo',     label: 'Qualified & Demo Completed', kind: 'open' },
+  { id: 'proposal', label: 'Proposal Submitted',         kind: 'open' },
+  { id: 'commit',   label: 'Committed',                  kind: 'open' },
+  { id: 'won',      label: 'Closed Won',                 kind: 'won'  },
+  { id: 'lost',     label: 'Closed Lost',                kind: 'lost' }
+];
+const CRM_DEFAULT_UNIT_LINES = ['XS1', 'XP1'];
+function crmStageMap(stages) { const m = new Map(); stages.forEach(s => m.set(String(s.id), s)); return m; }
+function crmIsWon(deal, stageMap) { const s = stageMap.get(String(deal.stageId)); return !!s && s.kind === 'won'; }
+function crmIsLost(deal, stageMap) { const s = stageMap.get(String(deal.stageId)); return !!s && s.kind === 'lost'; }
+
+// ISO week ("YYYY-Www", Mon–Sun, week 1 = the week containing Jan 4th) —
+// ported verbatim from CoreV SalesForce's own weekRange(), since
+// commitments are recorded per-week there but this report buckets by
+// calendar month; a week is placed in the month its Monday falls in.
+function crmWeekRange(key) {
+  const m = /^(\d{4})-W(\d{1,2})$/.exec(String(key == null ? '' : key));
+  if (!m) return null;
+  const [y, w] = [+m[1], +m[2]];
+  const jan4 = new Date(Date.UTC(y, 0, 4));
+  const mon = new Date(jan4); mon.setUTCDate(jan4.getUTCDate() - ((jan4.getUTCDay() + 6) % 7) + (w - 1) * 7);
+  return { from: mon.toISOString().slice(0, 10) };
+}
+function crmWeekMonthKey(weekKey) {
+  const r = crmWeekRange(weekKey);
+  return r ? ymKeyFromISODate(r.from) : null;
+}
+
+// Unit counts (XS1/XP1 etc.) on a deal — ported verbatim from CoreV
+// SalesForce's autoUnits()/skuTokens()/lineMatches(): matches each line
+// item's SKU (falling back to its name) against the configured unit-line
+// codes as a whole underscore/hyphen-separated token, so "MENA-XS1-PEAK"
+// reads as 1 XS1 but "MENA-MEM-XLEAD" does not.
+function crmSkuTokens(s) { return String(s || '').toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean); }
+function crmLineMatches(item, code) {
+  const up = String(code).toUpperCase();
+  if (crmSkuTokens(item.sku).includes(up)) return true;
+  if (item.sku) return false;
+  return crmSkuTokens(item.name).includes(up);
+}
+function crmAutoUnits(deal, unitLines) {
+  const out = {};
+  if (!deal) return out;
+  unitLines.forEach(L => {
+    const n = safeArr(deal.items).filter(it => crmLineMatches(it, L)).reduce((a, it) => a + (Number(it.qty) || 0), 0);
+    if (n) out[L] = n;
+  });
+  return out;
+}
+// A commitment's own units override wins (a rep can type over the
+// auto-count); otherwise fall back to the linked deal's auto-detected
+// units — same precedence as CoreV SalesForce's unitsOf().
+function crmUnitsOf(commitment, deal, unitLines) {
+  if (commitment && commitment.units && typeof commitment.units === 'object' && Object.keys(commitment.units).length) return commitment.units;
+  return crmAutoUnits(deal, unitLines);
+}
+// A commitment's value — its own typed amount, else the linked deal's
+// amount — mirrors CoreV SalesForce's commitValue().
+function crmCommitValue(c, dealsById, quotesByDeal, basisMap) {
+  const d = dealsById.get(String(c.dealId));
+  const amt = Number(c.amount) || (d && Number(d.amount)) || 0;
+  return netOfVat(amt, d || { id: c.dealId }, quotesByDeal, basisMap).net;
+}
+// Sales count without VAT (Ahmed, Dec 28 2026), but a SalesForce deal value
+// can hold either. In this order: (1) the basis saved for that deal in this
+// tool's own file ('with', 'without', or the net amount itself), (2) one of
+// the deal's quotes: the value equals its total (with VAT) or its net,
+// (3) the deal's own product lines, (4) unknown: kept as it is and listed on
+// the Data Health tab.
+function netOfVat(amount, deal, quotesByDeal, basisMap) {
+  const amt = Number(amount) || 0, near = (a, b) => Math.abs(a - b) < 2;
+  if (!amt) return { net: 0, basis: 'none', source: '' };
+  const id = String((deal && deal.id) || ''), bm = safeObj(basisMap);
+  const saved = bm[id + '@' + amt] != null ? bm[id + '@' + amt] : bm[id];
+  const dealAmt = Number(deal && deal.amount) || 0;
+  if (saved != null && (bm[id + '@' + amt] != null || near(amt, dealAmt))) {
+    if (saved === 'with') return { net: amt / 1.05, basis: 'with', source: 'checked' };
+    if (saved === 'without') return { net: amt, basis: 'without', source: 'checked' };
+    const fixed = typeof saved === 'object' ? Number(saved.net) : Number(saved);
+    if (fixed > 0) return { net: fixed, basis: 'fixed', source: (saved && saved.source) || 'set by hand' };
+  }
+  const qs = quotesByDeal.get(id) || [];
+  for (const q of qs) {
+    const net = (Number(q.subtotal) || 0) - (Number(q.discount) || 0), rate = Number(q.vatRate) || 0;
+    if (rate && near(Number(q.total) || 0, amt)) return { net: net, basis: 'with', source: 'SalesForce quote' };
+    if (near(net, amt)) return { net: amt, basis: 'without', source: 'SalesForce quote' };
+  }
+  const items = safeArr(deal && deal.items);
+  const sub = items.reduce((a, i) => a + (Number(i.qty) || 0) * (Number(i.unitPrice) || 0), 0);
+  const less = items.reduce((a, i) => a + (Number(i.discountAmt) || 0), 0);
+  if (sub) {
+    if (near(sub - less, amt) || near(sub, amt)) return { net: amt, basis: 'without', source: 'SalesForce products' };
+    if (near((sub - less) * 1.05, amt) || near(sub * 1.05, amt)) return { net: amt / 1.05, basis: 'with', source: 'SalesForce products' };
+  }
+  return { net: amt, basis: 'unknown', source: '' };
+}
+
+// HR — tolerant of a couple of possible top-level shapes.
+function unwrapHR(remote) {
+  const r = safeObj(remote);
+  const S = Array.isArray(r.employees) ? r : safeObj(r.S || r.state || r.data);
+  return { employees: safeArr(S.employees), leaves: safeArr(S.leaves), payruns: safeArr(S.payruns), reviews: safeArr(S.reviews) };
+}
+function totalSalary(e) { return (Number(e.basic)||0) + (Number(e.housing)||0) + (Number(e.transport)||0) + (Number(e.other)||0); }
+// Date helpers matching HR's own D()/daysBetween() exactly (local midnight,
+// inclusive day counts) so month-boundary math lines up the same way.
+function hrDate(s) { return s ? new Date(s + 'T00:00:00') : null; }
+function hrDaysBetween(a, b) { return Math.round((b - a) / 86400000); }
+// Mirrors HR's own Monthly Salaries tab (rSalary()) exactly — this is what
+// HR calls "Due this month", not a flat sum of everyone's monthly salary.
+// A joiner or leaver only owes a prorated slice of the month (calendar
+// days active ÷ days in month), and a joiner additionally picks up
+// one-time onboarding cost (visa + insurance) in their joining month only.
+// Employees are included purely by start/end date overlap with the month —
+// same as HR — not by status, so Probation/Notice staff are counted and an
+// Exited employee still counts for the partial month they worked.
+function salariesDueForMonth(employees, year, month0) {
+  const mm = month0 + 1; // HR's own month numbering is 1-indexed
+  const mStart = new Date(year, mm - 1, 1), mEnd = new Date(year, mm, 0);
+  const dim = mEnd.getDate();
+  let total = 0;
+  employees.forEach(e => {
+    const s2 = hrDate(e.start);
+    if (!s2) return;
+    const en = (e.endDate || e.exitDate) ? hrDate(e.endDate || e.exitDate) : null;
+    if (!(s2 <= mEnd && (!en || en >= mStart))) return; // not active at any point this month
+    const sal = totalSalary(e);
+    const onb = (Number(e.visaCost) || 0) + (Number(e.insCost) || 0);
+    const aS = s2 > mStart ? s2 : mStart;
+    const aE = (en && en < mEnd) ? en : mEnd;
+    const active = Math.max(0, hrDaysBetween(aS, aE) + 1);
+    const full = (s2 <= mStart) && (!en || en >= mEnd);
+    const joined = s2 >= mStart && s2 <= mEnd;
+    let due = full ? sal : sal * (active / dim);
+    if (joined) due += onb;
+    total += due;
+  });
+  return total;
+}
+
+// Finance — envelope is {_app:'corev-finance', performance:{v:{...}}, commission:{REPS:[...]}, reminders:{CTRL:{...}}, ...}
+function unwrapFinance(remote) {
+  const r = safeObj(remote);
+  const perf = safeObj(r.performance);
+  const commission = safeObj(r.commission);
+  const reminders = safeObj(r.reminders);
+  const costing = safeObj(r.costing);
+  return {
+    v: safeObj(perf.v), sal: safeObj(perf.sal), map: safeObj(perf.map), reps: safeArr(perf.reps),
+    REPS: safeArr(commission.REPS),               // [{name, target, deals:[{cust, gross, month, future, hsId, coll, plan, ...}]}]
+    CTRL: safeObj(reminders.CTRL),                 // {oxeItems:{dealKey:[{sku,qty}]}, oxePaid:{...}, def:[...], perDeal:{...}, oxeOv:{...}}
+    costing: costing,                              // {G:{exch,...}, DATA:[{group,rows:[{sku,cost,...}]}], SVC:{rows:[...]}} — product/service unit costs
+    raw: r
+  };
+}
+
+// Mirrors the Finance tool's own dealKey(): stable identity for a closed deal,
+// used to look up its OxeFit device mapping in CTRL.oxeItems.
+function financeDealKey(d) {
+  return d.hsId ? ('hs:' + d.hsId) : ('m:' + (d.rep || '') + '|' + (d.customer || '') + '|' + (d.month || ''));
+}
+// Flattens Finance's REPS[].deals[] into the same {rep, customer, gross, month, future, hsId}
+// shape the Finance tool itself builds in publishStore(), so dealKey() lines up. Also carries
+// coll/plan — needed to mirror effColl() for the Payouts & OxeFit "paid" calculation below.
+function financeClosedDeals(fin) {
+  const out = [];
+  fin.REPS.forEach(r => safeArr(r.deals).forEach(d => {
+    out.push({ rep: r.name, customer: d.cust, gross: Number(d.gross) || 0, month: d.month || '', future: !!d.future, hsId: d.hsId || null, coll: Number(d.coll) || 0, plan: safeArr(d.plan) });
+  }));
+  return out.filter(d => d.gross); // Finance itself only treats deals with a gross amount as real/closed
+}
+
+/* ── Payouts & OxeFit — "Paid to OxeFit" (income) ──────────────────────
+   Mirrors Finance's own renderOxe() KPI math exactly, from the same raw
+   fields Finance stores, so this total always matches what's on Finance's
+   Payouts & OxeFit tab without Ahmed re-typing it every week. */
+
+// Mirrors Finance's effColl(d): the fraction of a deal's value collected
+// from the customer so far. A "future" deal (paid on a dated plan) sums
+// the plan's percentages up to today; everything else uses the flat
+// collected fraction (d.coll) tracked on the Commission tab.
+function effColl(d) {
+  if (d.future && Array.isArray(d.plan) && d.plan.length) {
+    const todayISO = new Date().toISOString().slice(0, 10);
+    let s = 0;
+    d.plan.forEach(p => { if (p && p.date && p.date <= todayISO) s += (Number(p.pct) || 0); });
+    return Math.min(1, s);
+  }
+  return Number(d.coll) || 0;
+}
+// Mirrors Finance's oxeUnitCost(sku): the per-unit cost of a hardware or
+// service SKU, read from Finance's own Costing catalog — DATA (hardware)
+// costs are in USD and need costing.G.exch to convert to AED, SVC
+// (services) costs are already stored in AED.
+function buildOxeUnitCostMap(fin) {
+  const map = {};
+  const costing = safeObj(fin.costing);
+  const exch = Number(safeObj(costing.G).exch) || 1;
+  safeArr(costing.DATA).forEach(g => safeArr(g.rows).forEach(r => { if (r && r.sku) map[r.sku] = (Number(r.cost) || 0) * exch; }));
+  safeArr(safeObj(costing.SVC).rows).forEach(r => { if (r && r.sku) map[r.sku] = Number(r.cost) || 0; });
+  return map;
+}
+// Mirrors Finance's oxeCostOf(d): total amount CoreV owes OxeFit for one
+// deal — from its mapped devices (Payouts & OxeFit's device picker) if
+// set, else a manual per-deal cost override, else 0 until someone maps it.
+function oxeCostOfDeal(d, fin, unitCostMap) {
+  const key = financeDealKey(d);
+  const items = fin.CTRL.oxeItems ? fin.CTRL.oxeItems[key] : null;
+  if (items && items.length) return items.reduce((a, it) => a + (unitCostMap[it.sku] || 0) * (Number(it.qty) || 0), 0);
+  const ov = fin.CTRL.oxeOv ? fin.CTRL.oxeOv[key] : undefined;
+  return (ov != null) ? (Number(ov) || 0) : 0;
+}
+// Mirrors Finance's dealMs(d): the OxeFit payment milestone schedule for a
+// deal — a per-deal custom schedule if Finance has one, else the shared
+// default (Finance's own default is 100% in one milestone).
+function dealMilestones(d, fin) {
+  const key = financeDealKey(d);
+  const custom = fin.CTRL.perDeal ? fin.CTRL.perDeal[key] : null;
+  if (Array.isArray(custom) && custom.length) return custom;
+  const def = fin.CTRL.def;
+  return (Array.isArray(def) && def.length) ? def : [{ pct: 1.0 }];
+}
+// v2.16.0 — which machines a deal is for. Finance's own device list (Payouts
+// & OxeFit) wins; when Finance has none, it comes from CoreV SalesForce: the
+// newest Approved/Booked quote, then the deal's own products, then the newest
+// Published quote. So a new won deal counts straight away instead of as 0.
+function crmIdOfFinanceDeal(d) {
+  const s = String(d.hsId || '');
+  if (!s) return null;
+  return s.startsWith('crm:') ? s.slice(4) : 'D' + s;
+}
+function deviceListFor(d, fin, crm, dealsById) {
+  const own = fin.CTRL.oxeItems ? fin.CTRL.oxeItems[financeDealKey(d)] : null;
+  if (Array.isArray(own) && own.length) return { items: own, source: 'Finance' };
+  const id = crmIdOfFinanceDeal(d);
+  if (!id) return { items: [], source: 'none' };
+  const qs = crm.quotes.filter(q => String(q.dealId) === id && safeArr(q.items).length)
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  const pick = names => qs.find(q => names.includes(q.status));
+  const q1 = pick(['Approved', 'Booked']);
+  if (q1) return { items: q1.items, source: 'SalesForce quote' };
+  const deal = dealsById.get(id);
+  if (deal && safeArr(deal.items).length) return { items: deal.items, source: 'SalesForce deal' };
+  const q2 = pick(['Published']);
+  if (q2) return { items: q2.items, source: 'SalesForce quote' };
+  return { items: [], source: 'none' };
+}
+// Finance's catalog has no 5-year SKUs: use the 3-year unit cost for them.
+function skuCost(sku, map) {
+  if (map[sku] != null) return { cost: map[sku], approx: false };
+  const s = String(sku || '');
+  if (!/-5YR?$/.test(s)) return { cost: 0, approx: false };
+  const base = s.replace(/-5YR?$/, '');
+  const alt = [base + '-36MO', base + '-3YR', base].find(k => map[k] != null);
+  return alt ? { cost: map[alt], approx: true } : { cost: 0, approx: false };
+}
+function machinesIn(items) {
+  const out = { xs1: 0, xp1: 0 };
+  safeArr(items).forEach(it => {
+    const t = crmSkuTokens(it.sku), n = Number(it.qty) || 0;
+    if (t.includes('SVCS') || t.includes('SVC') || t.includes('ACC') || t.includes('INXS') || t.includes('MEM')) return;
+    if (t.includes('XP1')) out.xp1 += n; else if (t.includes('XS1')) out.xs1 += n;
+  });
+  return out;
+}
+// Every won deal, once. Finance lists a shared deal under each rep and keeps
+// deals that SalesForce has since marked lost: neither may add to the total.
+function oxefitOrders(fin, crm, dealsById, stageIndex) {
+  const costs = buildOxeUnitCostMap(fin), seen = new Set(), out = [];
+  const add = d => {
+    const key = financeDealKey(d);
+    if (seen.has(key)) return;
+    const id = crmIdOfFinanceDeal(d), deal = id ? dealsById.get(id) : null;
+    if (deal && !crmIsWon(deal, stageIndex)) return;
+    seen.add(key);
+    const list = deviceListFor(d, fin, crm, dealsById);
+    let cost = 0, approx = false;
+    list.items.forEach(it => { const c = skuCost(it.sku, costs); cost += c.cost * (Number(it.qty) || 0); if (c.approx) approx = true; });
+    const ov = fin.CTRL.oxeOv ? fin.CTRL.oxeOv[key] : null;
+    if (!list.items.length && ov != null) cost = Number(ov) || 0;
+    const flag = fin.CTRL.oxePaid ? fin.CTRL.oxePaid[key] : undefined, collected = effColl(d);
+    let cum = 0, paid = 0;
+    dealMilestones(d, fin).forEach(m => {
+      const p = Number(m.pct) || 0; cum += p;
+      if (flag === true || (flag !== false && collected >= cum - 1e-9)) paid += cost * p;
+    });
+    out.push({ id, name: (deal && deal.name) || d.customer, month: deal ? ymKeyFromISODate(deal.closeDate) : null, label: d.month,
+      source: list.source, cost, approx, paid, units: machinesIn(list.items) });
+  };
+  financeClosedDeals(fin).forEach(add);
+  crm.deals.filter(d => crmIsWon(d, stageIndex)).forEach(d => add({ hsId: 'crm:' + d.id, customer: d.name, gross: Number(d.amount) || 0, month: '', coll: 0, plan: [] }));
+  return out;
+}
+function sumOrders(list) {
+  const t = { paid: 0, totalCost: 0, outstanding: 0, dealsWithCost: 0, dealsCount: list.length, xs1: 0, xp1: 0 };
+  list.forEach(o => { t.paid += o.paid; t.totalCost += o.cost; t.outstanding += o.cost - o.paid; if (o.cost) t.dealsWithCost++; t.xs1 += o.units.xs1; t.xp1 += o.units.xp1; });
+  return t;
+}
+// The KPI itself — mirrors renderOxe()'s paidSum/totalCost/outstanding
+// across every closed deal with a mapped or overridden OxeFit cost. A
+// milestone counts as paid if Finance has an explicit admin override
+// (CTRL.oxePaid[dealKey]) for the whole deal, else "back-to-back": paid
+// once the customer's own collected % reaches that milestone's cumulative %.
+function computeOxefitIncome(fin, dealsOverride) {
+  const unitCostMap = buildOxeUnitCostMap(fin);
+  const deals = dealsOverride || financeClosedDeals(fin);
+  let paid = 0, totalCost = 0, outstanding = 0, dealsWithCost = 0;
+  deals.forEach(d => {
+    const key = financeDealKey(d);
+    const cost = oxeCostOfDeal(d, fin, unitCostMap);
+    if (!cost) return;
+    dealsWithCost++;
+    totalCost += cost;
+    const dealOv = fin.CTRL.oxePaid ? fin.CTRL.oxePaid[key] : undefined;
+    const collected = effColl(d);
+    let cum = 0;
+    dealMilestones(d, fin).forEach(m => {
+      const pct = Number(m.pct) || 0;
+      cum += pct;
+      const amount = cost * pct;
+      const isPaid = (dealOv === true) ? true : (dealOv === false ? false : (collected >= cum - 1e-9));
+      if (isPaid) paid += amount; else outstanding += amount;
+    });
+  });
+  return { paid, totalCost, outstanding, dealsWithCost, dealsCount: deals.length };
+}
+const MON3 = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+// Finance deal.month is a free-text label like "Sep/26" — normalize both sides
+// (lowercase, strip separators) so small formatting differences still match.
+function normMonthLabel(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function monthLabelFor(d) { return MON3[d.getMonth()] + '/' + String(d.getFullYear()).slice(2); }
+// Turns computeAll()'s fyMonths ('YYYY-M', 0-indexed month, from monthsOfFY)
+// into the set of normalized Finance-style month labels ("sep26") so
+// Finance's free-text deal.month field can be tested for FY membership.
+function fyMonthLabelSet(fyMonths) {
+  const set = new Set();
+  safeArr(fyMonths).forEach(mk => {
+    const parts = String(mk).split('-');
+    const y = Number(parts[0]), m = Number(parts[1]);
+    if (Number.isFinite(y) && Number.isFinite(m)) set.add(normMonthLabel(monthLabelFor(new Date(y, m, 1))));
+  });
+  return set;
+}
+
+// Product type -> XS1 / XP1 / Other, based on the catalog Type naming
+// seen in the sales tracker (XFIT-*/PEAK/FLOW = XS1 family, APEX/XP1-* = XP1 family).
+function classifyProductType(type) {
+  const t = String(type || '').toUpperCase();
+  if (!t) return 'Other';
+  if (t.includes('APEX') || t.startsWith('XP1')) return 'XP1';
+  if (t.includes('XFIT') || t.includes('FLOW') || t.includes('PEAK')) return 'XS1';
+  return 'Other';
+}
+
+// Delivery Tracker (corevelocity.github.io/CoreVDelivery) — the actual
+// "delivery CRM": one row per physical unit handed to a customer, not a
+// deal-level SKU mapping. Its own file is written as the raw state object
+// (no envelope wrapper) — { deliveries:[...], stock:[...], ... }.
+function unwrapDelivery(remote) {
+  const r = safeObj(remote);
+  return { deliveries: safeArr(r.deliveries) };
+}
+// Delivery Tracker's own dashboard classifies by model prefix (see its
+// "Units: XS1 vs XP1" chart) — mirror that exactly rather than reusing
+// classifyProductType, since "XS1 PEAK+" etc. are model names, not SKUs.
+function classifyDeliveryModel(model) {
+  const m = String(model || '').trim().toUpperCase();
+  if (m.startsWith('XP1')) return 'XP1';
+  if (m.startsWith('XS1')) return 'XS1';
+  return 'Other';
+}
+// A unit counts as "closed" once it's out of the OPEN stage — i.e. it has
+// actually left CoreV for the customer, whatever stage of onboarding it's
+// at (DELIVERED - PENDING SESSION / DELIVERED - INSTALLATION PENDING /
+// POSTPONED / CLOSED). Only OPEN (order placed, not yet delivered) is
+// excluded. Ahmed confirmed this scope after checking the Delivery Tracker
+// directly — a stricter status==='CLOSED' filter undercounted.
+function isClosedDelivery(status) {
+  return String(status || '').trim().toUpperCase() !== 'OPEN';
+}
+// deliveryDate is stored 'YYYY-MM-DD'. Parse the y/month-index directly from
+// the string (no `new Date()`) so this can't drift a day across timezones,
+// and format it the same 0-indexed way as monthKey()/monthsOfFY().
+function ymKeyFromISODate(s) {
+  const m = /^(\d{4})-(\d{2})/.exec(String(s || ''));
+  return m ? (m[1] + '-' + (parseInt(m[2], 10) - 1)) : null;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   COMPUTE — turns RAW source data into the a-g report figures
+════════════════════════════════════════════════════════════════════ */
+function computeAll() {
+  const now = new Date();
+  const thisMonthKey = monthKey(now);
+  const fyMonths = monthsOfFY(now);
+  const crm = unwrapCRM(RAW.crmDeals, RAW.crmCommitments, RAW.crmLeads, RAW.crmConfig, RAW.crmQuotes);
+  const hr = unwrapHR(RAW.hr);
+  const fin = unwrapFinance(RAW.finance);
+  const del = unwrapDelivery(RAW.delivery);
+  const own = safeObj(RAW.own);
+  const manual = safeObj(own.manual);
+
+  // ---- CRM lookups shared by (a), (b), (f) and (g) below ----
+  const crmStageIndex = crmStageMap(crm.stages);
+  const crmDealsById = new Map(crm.deals.map(d => [String(d.id), d]));
+  const crmDealMonth = d => ymKeyFromISODate(d.closeDate);
+  const wonDealsInMonths = (mks) => {
+    const set = new Set(mks);
+    return crm.deals.filter(d => crmIsWon(d, crmStageIndex) && set.has(crmDealMonth(d)));
+  };
+  const quotesByDeal = new Map();
+  crm.quotes.forEach(q => { const k = String(q.dealId || ''); if (!k) return; if (!quotesByDeal.has(k)) quotesByDeal.set(k, []); quotesByDeal.get(k).push(q); });
+  const vatBasis = safeObj(manual.vatBasis);
+  const dealNet = d => netOfVat(d.amount, d, quotesByDeal, vatBasis);
+  const sumAmount = deals => deals.reduce((a, d) => a + dealNet(d).net, 0);
+
+  // ---- (a) sales achieved vs committed ----
+  // "Achieved" = won deals whose close date falls in the period — the same
+  // basis CoreV SalesForce's own Executive Dashboard uses for closed-won.
+  // "Committed" / "best case" = the weekly commit sheet: one record per
+  // deal/rep/week/slot, still tracked in CoreV SalesForce exactly as it was
+  // in the old tracker — bucketed here by the calendar month each week's
+  // Monday falls in.
+  // A deal carried from one week to the next has one commitment per week:
+  // only the latest one of the month counts, so it isn't added up twice.
+  const latestPick = new Map();
+  crm.commitments.filter(c => crmWeekMonthKey(c.week) === thisMonthKey)
+    .sort((a, b) => String(a.week).localeCompare(String(b.week)) || (Number(a._v) || 0) - (Number(b._v) || 0))
+    .forEach(c => latestPick.set(String(c.dealId) + '|' + (c.slot === 'best' ? 'best' : 'commit'), c));
+  const thisMonthCommitments = Array.from(latestPick.values());
+  const sumSlot = (recs, slot) => recs.filter(c => (c.slot === 'best' ? 'best' : 'commit') === slot)
+    .reduce((a, c) => a + crmCommitValue(c, crmDealsById, quotesByDeal, vatBasis), 0);
+  // For the Data Health tab: how VAT was taken out of each value.
+  const vatList = wonDealsInMonths(fyMonths).concat(crm.deals.filter(d => crmIsWon(d, crmStageIndex) && String(d.closeDate || '').startsWith(String(now.getFullYear() - 1))))
+    .map(d => Object.assign({ name: d.name, year: String(d.closeDate || '').slice(0, 4), amount: Number(d.amount) || 0 }, dealNet(d)))
+    .concat(thisMonthCommitments.map(c => { const d = crmDealsById.get(String(c.dealId)); const amt = Number(c.amount) || (d && Number(d.amount)) || 0;
+      return Object.assign({ name: ((d && d.name) || 'Deal') + ' (committed)', year: '', amount: amt }, netOfVat(amt, d || { id: c.dealId }, quotesByDeal, vatBasis)); }));
+  const salesA = {
+    vatList: vatList,
+    fyAchieved: sumAmount(wonDealsInMonths(fyMonths)),
+    monthAchieved: sumAmount(wonDealsInMonths([thisMonthKey])),
+    monthCommitted: sumSlot(thisMonthCommitments, 'commit'),
+    monthBestCase: sumSlot(thisMonthCommitments, 'best')
+  };
+
+  // ---- (b) commitments for delivering XS1 / XP1 ----
+  // Unit counts (XS1/XP1) on this month's Commit-slot picks — a
+  // commitment's own typed unit count if a rep overrode it, else
+  // auto-detected from its deal's line items by SKU prefix.
+  function unitCounts(recs) {
+    const out = { xs1: 0, xp1: 0 };
+    recs.filter(c => (c.slot === 'best' ? 'best' : 'commit') === 'commit').forEach(c => {
+      // A commitment corrected by hand in this tool's file brings its own units.
+      const fix = safeObj(vatBasis[String(c.dealId) + '@' + Number(c.amount)]);
+      const u = fix.units || crmUnitsOf(c, crmDealsById.get(String(c.dealId)), crm.unitLines);
+      out.xs1 += Number(u.XS1) || 0;
+      out.xp1 += Number(u.XP1) || 0;
+    });
+    return out;
+  }
+  const committedUnits = unitCounts(thisMonthCommitments);
+
+  // Closed/won units — FY-to-date lump sum, from the Delivery Tracker (the
+  // actual "delivery CRM"): one row per physical unit handed to a customer,
+  // with its own model name and status. This replaced an earlier version
+  // that summed Finance's Payouts & OxeFit device-mapping instead — that
+  // approach overcounted because it summed every mapped SKU line on every
+  // closed deal with a gross amount, with no date scoping and no way to
+  // tell a real hardware unit from a bundled line item. The Delivery
+  // Tracker's rows are the ground truth: one row per actual unit. A unit
+  // counts here once it's past OPEN (see isClosedDelivery) — confirmed with
+  // Ahmed against the tracker's own numbers.
+  function unitsFromDeliveries(rows) {
+    let xs1 = 0, xp1 = 0, other = 0;
+    rows.forEach(r => {
+      const cls = classifyDeliveryModel(r.model);
+      if (cls === 'XS1') xs1++;
+      else if (cls === 'XP1') xp1++;
+      else other++;
+    });
+    return { xs1, xp1, other, count: rows.length };
+  }
+  const fyMonthSet = new Set(fyMonths);
+  const closedDeliveries = del.deliveries.filter(r => r && isClosedDelivery(r.status));
+  const closedDeliveriesFY = closedDeliveries.filter(r => fyMonthSet.has(ymKeyFromISODate(r.deliveryDate)));
+  const closedDeliveriesThisMonth = closedDeliveries.filter(r => ymKeyFromISODate(r.deliveryDate) === thisMonthKey);
+  const closedFY = unitsFromDeliveries(closedDeliveriesFY);           // lump sum — the headline number
+  const closedThisMonth = unitsFromDeliveries(closedDeliveriesThisMonth); // for context in the detail table
+  const closedUndated = closedDeliveries.filter(r => !ymKeyFromISODate(r.deliveryDate)).length;
+
+  const ordersB = {
+    committed: committedUnits,
+    closed: { xs1: closedFY.xs1, xp1: closedFY.xp1, unmapped: closedFY.other },
+    closedThisMonth: { xs1: closedThisMonth.xs1, xp1: closedThisMonth.xp1 },
+    closedDealsCount: closedDeliveries.length,
+    closedDealsWithoutMapping: closedUndated
+  };
+
+  // ---- (c) finance: cost vs income ----
+  // "Due this month" from HR's own Monthly Salaries tab — prorated for
+  // joiners/leavers and including onboarding cost in the joining month,
+  // exactly as HR computes it (see salariesDueForMonth). Ahmed confirmed
+  // this, not a flat sum of active employees' monthly salary, is correct.
+  const salaries = salariesDueForMonth(hr.employees, now.getFullYear(), now.getMonth());
+  // Showroom/warehouse rent — no longer a single Finance-synced figure.
+  // Rent is agreed annually but due quarterly, so Ahmed enters each
+  // quarter's due date + amount ahead of time (all 4 for the year in one
+  // go, if he likes) instead of updating a single field every quarter.
+  // A quarter only counts toward this month's Total cost once it's within
+  // 30 days of its due date — it then appears on the dashboard
+  // automatically, no manual toggling required — and drops off once it's
+  // ticked "paid". Each property can also carry a one-time payment (from
+  // signing the lease), broken into its 3 components (quarterly payment /
+  // security deposit / agent fees); that one-time total only counts
+  // toward this month's cost if explicitly included (it's a rare event,
+  // not a recurring cost).
+  const RENT_DUE_SOON_DAYS = 30;
+  function annotateQuarters(quarters) {
+    return safeArr(quarters)
+      .filter(q => q && q.dueDate)
+      .map(q => {
+        const due = hrDate(q.dueDate);
+        return {
+          dueDate: q.dueDate,
+          amount: (q.amount === '' || q.amount == null) ? 0 : Number(q.amount) || 0,
+          paid: !!q.paid,
+          daysUntilDue: due ? hrDaysBetween(now, due) : null // negative = overdue
+        };
+      })
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  }
+  function rentItem(key) {
+    const r = safeObj(safeObj(manual.rent)[key]);
+    const ot = safeObj(r.oneTime);
+    const otQuarterly = Number(ot.quarterlyPayment) || 0;
+    const otDeposit = Number(ot.securityDeposit) || 0;
+    const otAgent = Number(ot.agentFees) || 0;
+    const oneTimeTotal = otQuarterly + otDeposit + otAgent;
+    const includeOneTime = !!r.oneTimeIncluded;
+    const quarters = annotateQuarters(r.quarters);
+    const unpaid = quarters.filter(q => !q.paid);
+    const activeQuarter = unpaid.length ? unpaid[0] : null; // earliest unpaid due date
+    const isDueSoon = !!(activeQuarter && activeQuarter.daysUntilDue != null && activeQuarter.daysUntilDue <= RENT_DUE_SOON_DAYS);
+    const dueAmount = isDueSoon ? activeQuarter.amount : 0;
+    return {
+      annual: Number(r.annual) || 0,
+      quarters, activeQuarter, isDueSoon,
+      oneTime: { quarterlyPayment: otQuarterly, securityDeposit: otDeposit, agentFees: otAgent },
+      oneTimeTotal, includeOneTime,
+      cost: dueAmount + (includeOneTime ? oneTimeTotal : 0)
+    };
+  }
+  const rentShowroom = rentItem('showroom');
+  const rentWarehouse = rentItem('warehouse');
+  const rent = rentShowroom.cost + rentWarehouse.cost;
+  // What was typed for this month in the ledger, else Finance's own monthly
+  // figure (Cost centre > Central shared-services / month; it moved there from
+  // performance.v.pf_cenb_8, which no longer exists).
+  const thisYM = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  const marketingPlan = Number(safeObj(safeObj(fin.raw.costcenter).cfg).centralMo) || Number(fin.v.pf_cenb_8) || CENTRAL_DEFAULTS.marketing;
+  const typedMonth = safeArr(safeObj(manual.annualCost).months).find(m => m && m.month === thisYM);
+  const marketingActual = typedMonth ? Number(typedMonth.marketing) || 0 : 0;
+  const marketing = marketingActual || marketingPlan;
+  const totalCost = salaries + rent + marketing;
+  // Income to OxeFit — AUTO from day one: Finance's own Payouts & OxeFit
+  // tab already tracks exactly this ("Paid to OxeFit"), so it's read
+  // straight from there (see computeOxefitIncome) instead of typed in by
+  // hand. A manual override stays available (e.g. Finance hasn't synced
+  // yet) — it's only used if actually filled in.
+  const allOrders = oxefitOrders(fin, crm, crmDealsById, crmStageIndex);
+  const oxefitIncome = sumOrders(allOrders);
+  const incomeOxefitManual = (manual.incomeOxefit !== undefined && manual.incomeOxefit !== null && manual.incomeOxefit !== '') ? Number(manual.incomeOxefit) : null;
+  const incomeOxefit = incomeOxefitManual != null ? incomeOxefitManual : oxefitIncome.paid;
+
+  // Income to OxeFit (FY-to-date) — the same "Paid to OxeFit" math as
+  // above, but restricted to deals whose Finance month label (e.g.
+  // "Sep/26") falls inside this fiscal year, so it can be compared
+  // against an FY-scoped cost figure. The headline "Income to OxeFit"
+  // card above is deliberately ALL-TIME (since day 0, matching Finance's
+  // own KPI exactly, per Ahmed's original ask) — it was never scoped to
+  // this month or this FY, which is why comparing it against a monthly
+  // cost figure for a "Gap" didn't make sense. This FY figure exists so
+  // the Gap below is apples-to-apples.
+  const fyLabelSet = fyMonthLabelSet(fyMonths);
+  // Scoped by the deal's close date in SalesForce, the same date that puts it
+  // in FY Achieved (Finance's month label only when SalesForce has no such deal).
+  const fyOrderList = allOrders.filter(o => o.month ? fyMonthSet.has(o.month) : fyLabelSet.has(normMonthLabel(o.label)));
+  const oxefitIncomeFY = sumOrders(fyOrderList);
+  const ordersMonth = sumOrders(fyOrderList.filter(o => o.month === thisMonthKey));
+  ordersB.ordered = { xs1: oxefitIncomeFY.xs1, xp1: oxefitIncomeFY.xp1 };
+  ordersB.orderedThisMonth = { xs1: ordersMonth.xs1, xp1: ordersMonth.xp1 };
+  ordersB.noDeviceList = fyOrderList.filter(o => o.source === 'none').map(o => o.name);
+  const incomeOxefitFY = oxefitIncomeFY.paid;
+  // Orders to OxeFit (FY) — ALL orders generated this FY, whether paid to
+  // OxeFit yet or still outstanding (oxefitIncomeFY.paid + .outstanding =
+  // .totalCost). This is now the headline FY figure and what the FY Gap
+  // is measured against — "Income" undercounted deals that were closed
+  // but not yet paid out.
+  const ordersToOxefitFY = oxefitIncomeFY.totalCost;
+
+  // Total Cost (Annual) — NOT auto-computed. Ahmed enters what was
+  // actually paid for salaries / marketing / rent / onboarding / other
+  // expenses, month by month, as each month closes out (same growable
+  // add/remove-row pattern as the rent quarters above). The FY Gap then
+  // compares this running annual total against Orders to OxeFit (FY) —
+  // an apples-to-apples, per-FY comparison, instead of the old
+  // monthly-cost-vs-all-time-income mismatch.
+  const monthsMap = {};
+  safeArr(safeObj(manual.annualCost).months).filter(m => m && m.month).forEach(m => { monthsMap[m.month] = m; });
+  // One-time migration: v2.1.0 briefly had "Other Expenses" as its own
+  // separate dated list on its own tab. Fold any of that data into this
+  // month's ledger's Other expenses column (by the item's own month)
+  // rather than losing it now that it's a column here instead.
+  safeArr(safeObj(manual.otherExpenses).items).filter(x => x && x.date).forEach(x => {
+    const mk = String(x.date).slice(0, 7);
+    const existing = monthsMap[mk] || { month: mk };
+    monthsMap[mk] = Object.assign({}, existing, { otherExpenses: (Number(existing.otherExpenses) || 0) + (Number(x.amount) || 0) });
+  });
+  const annualCostMonths = Object.values(monthsMap)
+    .map(m => {
+      const sal = Number(m.salaries) || 0, mkt = Number(m.marketing) || 0, rp = Number(m.rentPaid) || 0, onb = Number(m.onboarding) || 0, oe = Number(m.otherExpenses) || 0;
+      return { month: m.month, salaries: sal, marketing: mkt, rentPaid: rp, onboarding: onb, otherExpenses: oe, total: sal + mkt + rp + onb + oe };
+    })
+    .sort((a, b) => a.month.localeCompare(b.month));
+  // Only this fiscal year counts (the ledger keeps earlier years too). A month
+  // with no salaries typed is filled from the other tools until it is: salaries
+  // from HR, rent from the quarters ticked Paid, marketing from Finance.
+  const FYy = now.getFullYear();
+  const autoCostMonths = [];
+  fyMonths.forEach(mk => {
+    const m0 = Number(mk.split('-')[1]), ym = FYy + '-' + String(m0 + 1).padStart(2, '0');
+    const row = annualCostMonths.find(m => m.month === ym);
+    if (row && row.salaries) return;
+    const rentIn = [rentShowroom, rentWarehouse].reduce((s, r) => s + r.quarters.filter(q => q.paid && q.dueDate.slice(0, 7) === ym).reduce((a, q) => a + q.amount, 0), 0);
+    const add = { month: ym, salaries: salariesDueForMonth(hr.employees, FYy, m0), marketing: row && row.marketing ? 0 : marketingPlan, rentPaid: row && row.rentPaid ? 0 : rentIn };
+    add.total = add.salaries + add.marketing + add.rentPaid;
+    autoCostMonths.push(add);
+  });
+  const annualCostTotal = annualCostMonths.filter(m => m.month.startsWith(FYy + '-')).reduce((s, m) => s + m.total, 0)
+    + autoCostMonths.reduce((s, m) => s + m.total, 0);
+  const gapFY = ordersToOxefitFY - annualCostTotal;
+
+  const financeC = {
+    salaries, rent, rentShowroom, rentWarehouse, marketing, marketingIsActual: !!marketingActual, totalCost, fyOrderList, autoCostMonths,
+    incomeOxefit, incomeOxefitAuto: oxefitIncome.paid, incomeOxefitManual, oxefitIncome,
+    oxefitIncomeFY, incomeOxefitFY, ordersToOxefitFY,
+    annualCostMonths, annualCostTotal, gapFY
+  };
+
+  // ---- (d) Cost Optimizing Targets — fully manual (current cost → target
+  // cost, per item: Dubai showroom, Abu Dhabi showroom, Warehouse,
+  // Salaries), with a computed % optimized per item and a lump-sum
+  // roll-up across all 4. currentRent/newRent are the same saved fields
+  // the relocation tracker has always used — "rent" for the two
+  // showrooms and the warehouse, repurposed as "current/target cost" for
+  // Salaries so all 4 rows share one shape.
+  const relocation = manual.relocation || {};
+  const costOptTargets = COST_OPT_ITEMS.map(p => {
+    const key = p.replace(/\s+/g, '_');
+    const v = safeObj(relocation[key]);
+    const current = Number(v.currentRent) || 0;
+    const target = Number(v.newRent) || 0;
+    const pctOptimized = current > 0 ? ((current - target) / current * 100) : null;
+    return { key, name: p, status: v.status || 'Not started', pct: Number(v.pct) || 0, date: v.date || '', current, target, pctOptimized, notes: v.notes || '' };
+  });
+  // Rents are yearly and salaries monthly: the total is per year, so salaries x 12.
+  costOptTargets.forEach(x => { x.perYear = x.name === 'Salaries' ? 12 : 1; });
+  const costOptTotals = costOptTargets.reduce((a, x) => ({ current: a.current + x.current * x.perYear, target: a.target + x.target * x.perYear }), { current: 0, target: 0 });
+  const costOptTotalPct = costOptTotals.current > 0 ? ((costOptTotals.current - costOptTotals.target) / costOptTotals.current * 100) : null;
+
+  // ---- (e) FY targets ----
+  // FY sales target is now AUTO: last calendar year's full closed-won
+  // total (Jan-Dec of the year before this FY, from CoreV SalesForce),
+  // grown by a growth % Ahmed enters by hand — replacing the old
+  // sum-of-rep-goals figure (perfMeta.goals), which tracked reps'
+  // individual monthly goals rather than a top-down FY growth target.
+  function monthsOfCalendarYear(y) { const out = []; for (let m = 0; m <= 11; m++) out.push(y + '-' + m); return out; }
+  const lastYearAchieved = sumAmount(wonDealsInMonths(monthsOfCalendarYear(now.getFullYear() - 1)));
+  const fyGrowthPct = (manual.fyGrowthPct === '' || manual.fyGrowthPct == null) ? null : Number(manual.fyGrowthPct);
+  // A target set in AED for the year wins over last year + growth %.
+  const fyFixedTarget = Number(safeObj(manual.fyTargets)[String(now.getFullYear())]) || null;
+  const fyTarget = fyFixedTarget || lastYearAchieved * (1 + (fyGrowthPct || 0) / 100);
+  // Cost reduction is now AUTO too — pulled straight from the Cost
+  // Optimizing Targets lump sum (d) instead of typed in separately here.
+  // Target = the full current->target reduction across all 4 items;
+  // Achieved = that same reduction, prorated by each item's own
+  // "% complete" so it reflects how much of the plan is actually done,
+  // not just planned.
+  const costReductionTarget = costOptTotals.current - costOptTotals.target;
+  const costReductionAchieved = costOptTargets.reduce((s, x) => s + (Number(x.pct) || 0) / 100 * (x.current - x.target) * x.perYear, 0);
+  const targetsE = {
+    fyTarget, fyAchieved: salesA.fyAchieved,
+    progressPct: fyTarget > 0 ? (salesA.fyAchieved / fyTarget * 100) : 0,
+    lastYearAchieved, fyGrowthPct, fyFixedTarget,
+    costReductionTarget, costReductionAchieved
+  };
+
+  // ---- (f) marketing leads this month ----
+  const leadsThisMonth = crm.leads.filter(l => {
+    const d = l.createdAt ? new Date(l.createdAt) : null;
+    return d && monthKey(d) === thisMonthKey;
+  });
+  const leadStages = {};
+  leadsThisMonth.forEach(l => { const st = l.stage || 'New'; leadStages[st] = (leadStages[st] || 0) + 1; });
+  const leadsF = { total: leadsThisMonth.length, byStage: leadStages, list: leadsThisMonth };
+
+  // ---- (g) employees ----
+  // Region now comes from each CRM owner's own "salesRegion" field
+  // (set in CoreV SalesForce → Settings → People) instead of the old
+  // tracker's roster.teams grouping; an owner with no region set yet
+  // falls back to the same FALLBACK_TEAMS lookup as before.
+  const ownersByRegionFallback = {};
+  Object.keys(FALLBACK_TEAMS).forEach(region => {
+    FALLBACK_TEAMS[region].forEach(n => { ownersByRegionFallback[n] = region; });
+  });
+  const rosterNames = new Set(crm.owners.filter(o => o.name).map(o => o.name));
+
+  // CRM owner names sometimes use a short first name ("Fatima") while HR has
+  // the full legal name ("Fatima Wardani") for the same person. Merge those
+  // into one canonical record (the HR one, when it exists) instead of
+  // listing the same person twice — matching by exact name, or by the
+  // owner name being the first word of the HR name.
+  function isNameAlias(shortName, fullName) {
+    if (shortName === fullName) return true;
+    const shortLower = shortName.trim().toLowerCase();
+    const fullWords = fullName.trim().toLowerCase().split(/\s+/);
+    if (fullWords.length > 1 && fullWords[0] === shortLower) return true;
+    // "Wafiq Yahia" is "Wafiq Adel Ismail Mohamed Yahia": same first and last name.
+    const sw = shortLower.split(/\s+/);
+    return sw.length > 1 && fullWords.length > 1 && sw[0] === fullWords[0] && sw[sw.length - 1] === fullWords[fullWords.length - 1];
+  }
+  const nameAliases = {}; // canonical name -> [all names (CRM owner/HR) referring to this person]
+  const unmatchedRosterNames = [];
+  rosterNames.forEach(rn => {
+    const mail = String((crm.owners.find(o => o.name === rn) || {}).email || '').trim().toLowerCase();
+    const hrMatch = (mail && hr.employees.find(e => e.name && String(e.email || '').trim().toLowerCase() === mail))
+      || hr.employees.find(e => e.name && isNameAlias(rn, e.name));
+    if (hrMatch) {
+      (nameAliases[hrMatch.name] = nameAliases[hrMatch.name] || [hrMatch.name]).push(rn);
+    } else {
+      unmatchedRosterNames.push(rn);
+    }
+  });
+  hr.employees.forEach(e => { if (e.name && !nameAliases[e.name]) nameAliases[e.name] = [e.name]; });
+  unmatchedRosterNames.forEach(rn => { if (!nameAliases[rn]) nameAliases[rn] = [rn]; });
+  const repNames = new Set(Object.keys(nameAliases));
+
+  // Closures are matched by CRM owner id (stable, not a typed string) —
+  // more reliable than the old tracker's free-text rep-name matching.
+  // A canonical name can map to more than one owner id only if two
+  // differently-cased/aliased owner records exist for the same person.
+  const ownerIdsByAlias = name => crm.owners.filter(o => o.name && (nameAliases[name] || [name]).includes(o.name)).map(o => String(o.id));
+  function closuresThisMonth(name) {
+    const ids = new Set(ownerIdsByAlias(name));
+    if (!ids.size) return 0;
+    return crm.deals.filter(d => crmIsWon(d, crmStageIndex) && crmDealMonth(d) === thisMonthKey && ids.has(String(d.ownerId))).length;
+  }
+  const employeeNotes = safeObj(manual.employeeNotes);
+  const teamG = Array.from(repNames).sort().map(name => {
+    const hrRec = hr.employees.find(e => e.name === name);
+    const aliases = nameAliases[name] || [name];
+    const ownerRec = crm.owners.find(o => aliases.includes(o.name));
+    const region = (ownerRec && ownerRec.salesRegion) || aliases.map(a => ownersByRegionFallback[a]).find(Boolean) || (hrRec && hrRec.department) || '—';
+    return {
+      name, region,
+      status: hrRec ? hrRec.status : (aliases.some(a => ADMIN_REPS.includes(String(a).split(/\s+/)[0])) ? 'Partner' : '—'),
+      designation: hrRec ? hrRec.designation : '',
+      closuresThisMonth: closuresThisMonth(name),
+      note: employeeNotes[name] || ''
+    };
+  });
+
+  // crm/hr/fin/del are the raw source records (HR's hold passport and visa
+  // numbers): kept for the screens, never saved or downloaded. See reportOnly().
+  computed = { now, thisMonthKey, fyMonths, salesA, ordersB, financeC, relocation, costOptTargets, costOptTotals, costOptTotalPct, targetsE, leadsF, teamG, crm, hr, fin, del };
+  return computed;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   RENDER
+════════════════════════════════════════════════════════════════════ */
+function targetBasis(t) {
+  if (t.fyFixedTarget) return 'Set for ' + computed.now.getFullYear();
+  return t.fyGrowthPct == null ? 'No growth % set' : (t.fyGrowthPct >= 0 ? '+' : '') + t.fyGrowthPct + '% over last year';
+}
+function renderAll() {
+  renderSales(); renderFinance(); renderAnnualCost(); renderShowroom(); renderTargets(); renderLeads(); renderTeam(); renderHealth(); renderReport();
+}
+
+function cardHtml(title, big, sub, tag) {
+  return `<div class="card"><h3>${title}${tag ? `<span class="${tag==='AUTO'?'auto-tag':'manual-tag'}">${tag}</span>` : ''}</h3><div class="big">${big}</div><div class="sub">${sub||''}</div></div>`;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   DONUT/PIE CHARTS — plain inline SVG, no chart library. Two uses:
+   1. a 2-segment progress ring (target vs. achieved) — same idea as a
+      meter, drawn as a ring so it reads as "a pie chart" per Ahmed's ask
+   2. a categorical cost-distribution donut (Salaries / Showroom rent /
+      Warehouse rent / Marketing), fixed color order, never re-cycled.
+════════════════════════════════════════════════════════════════════ */
+// Fixed categorical order for the cost-distribution chart — never
+// reassigned per render, so "Salaries" is always the same color whether
+// it's the biggest or smallest slice this week.
+const COST_DIST_COLORS = { salaries: '#3987e5', showroom: '#d95926', warehouse: '#199e70', marketing: '#c98500' };
+
+// segments: [{label, value, color}]. Draws a ring (not a filled wedge) so
+// a thin 2px surface gap between segments is just a small unfilled arc,
+// and an optional center label can sit in the hole (used for the
+// target-vs-achieved ring's "62%").
+function donutChartSVG(segments, opts) {
+  opts = opts || {};
+  const size = opts.size || 132, stroke = opts.stroke || 20;
+  const r = (size - stroke) / 2, C = 2 * Math.PI * r;
+  const gap = segments.length > 1 ? 3 : 0;
+  const total = segments.reduce((s, x) => s + (Number(x.value) || 0), 0);
+  let cum = 0;
+  const arcs = total > 0 ? segments.filter(s => (Number(s.value) || 0) > 0).map(seg => {
+    const val = Number(seg.value) || 0;
+    const full = (val / total) * C;
+    const visible = Math.max(full - gap, 0.001);
+    const offset = -(cum + gap / 2);
+    cum += full;
+    const pct = (val / total * 100);
+    return `<circle r="${r}" cx="${size/2}" cy="${size/2}" fill="none" stroke="${seg.color}" stroke-width="${stroke}" stroke-dasharray="${visible} ${(C - visible).toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}" transform="rotate(-90 ${size/2} ${size/2})"><title>${seg.label}: ${fmtAED(val)} (${pct.toFixed(0)}%)</title></circle>`;
+  }).join('') : '';
+  const centerLine1 = opts.centerLabel != null ? `<text x="50%" y="50%" dy="${opts.centerSub ? -2 : 6}" text-anchor="middle" font-size="${opts.centerFontSize || 22}" font-weight="800" fill="${opts.centerColor || '#fff'}">${opts.centerLabel}</text>` : '';
+  const centerLine2 = opts.centerSub ? `<text x="50%" y="50%" dy="16" text-anchor="middle" font-size="9" fill="var(--muted)">${opts.centerSub}</text>` : '';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${opts.ariaLabel || 'chart'}">
+    <circle r="${r}" cx="${size/2}" cy="${size/2}" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="${stroke}"/>
+    ${arcs}
+    ${centerLine1}${centerLine2}
+  </svg>`;
+}
+
+function chartLegendHTML(segments) {
+  const total = segments.reduce((s, x) => s + (Number(x.value) || 0), 0);
+  return `<div class="chart-legend">` + segments.map(seg => {
+    const val = Number(seg.value) || 0;
+    const p = total > 0 ? (val / total * 100) : 0;
+    return `<div class="legend-row"><span class="swatch" style="background:${seg.color}"></span><span class="legend-label">${seg.label}</span><span class="legend-val">${fmtAED(val)} · ${p.toFixed(0)}%</span></div>`;
+  }).join('') + `</div>`;
+}
+
+function chartCardHTML(title, innerHtml, note) {
+  return `<div class="card chart-card"><h3>${title}</h3>${innerHtml}${note ? `<div class="sub" style="margin-top:8px;">${note}</div>` : ''}</div>`;
+}
+
+// Target-vs-achieved progress ring. Green once the target is fully met or
+// exceeded, brand blue while still in progress; the untouched portion of
+// the ring is a plain neutral track, not a second "series" color.
+function targetProgressChartHTML(target, achieved, title, note) {
+  if (!(target > 0)) {
+    return chartCardHTML(title, `<div class="chart-empty">No target set yet — enter a growth % on the Targets tab.</div>`);
+  }
+  const pct = Math.min(100, achieved / target * 100);
+  const met = achieved >= target;
+  const color = met ? 'var(--ok)' : 'var(--blue)';
+  const segments = [
+    { label: 'Achieved', value: Math.min(achieved, target), color },
+    { label: 'Remaining to target', value: Math.max(target - achieved, 0), color: 'rgba(255,255,255,.10)' }
+  ];
+  const svg = donutChartSVG(segments, { centerLabel: pct.toFixed(0) + '%', centerColor: met ? 'var(--ok)' : '#fff', centerSub: 'of target', ariaLabel: 'FY target progress' });
+  return chartCardHTML(title, `<div class="chart-row">${svg}<div class="chart-legend">
+      <div class="legend-row"><span class="swatch" style="background:${color}"></span><span class="legend-label">Achieved</span><span class="legend-val">${fmtAED(achieved)}</span></div>
+      <div class="legend-row"><span class="swatch" style="background:rgba(255,255,255,.25)"></span><span class="legend-label">Target</span><span class="legend-val">${fmtAED(target)}</span></div>
+    </div></div>`, note);
+}
+
+// Cost-distribution donut — reused as-is in both the executive summary
+// and the Finance section, so the two always agree.
+function costDistributionChartHTML(financeC, title, note) {
+  const segments = [
+    { label: 'Salaries', value: financeC.salaries, color: COST_DIST_COLORS.salaries },
+    { label: 'Showroom rent', value: financeC.rentShowroom.cost, color: COST_DIST_COLORS.showroom },
+    { label: 'Warehouse rent', value: financeC.rentWarehouse.cost, color: COST_DIST_COLORS.warehouse },
+    { label: 'Marketing', value: financeC.marketing, color: COST_DIST_COLORS.marketing }
+  ];
+  if (!(financeC.totalCost > 0)) {
+    return chartCardHTML(title, `<div class="chart-empty">No cost entered for this month yet.</div>`);
+  }
+  const centerNum = fmtAED(financeC.totalCost).replace(/^(AED|USD)\s*/, '');
+  const svg = donutChartSVG(segments, { centerLabel: centerNum, centerFontSize: centerNum.length > 7 ? 12 : 14, centerSub: displayCurrency + ' total', ariaLabel: 'Cost distribution' });
+  return chartCardHTML(title, `<div class="chart-row">${svg}${chartLegendHTML(segments)}</div>`, note);
+}
+
+function renderSales() {
+  const c = computed;
+  document.getElementById('salesCards').innerHTML = [
+    cardHtml('FY-to-date achieved', fmtAED(c.salesA.fyAchieved), 'Jan – ' + fmtMonth(c.now)),
+    cardHtml('This month achieved', fmtAED(c.salesA.monthAchieved), fmtMonth(c.now)),
+    cardHtml('This month committed', fmtAED(c.salesA.monthCommitted), 'Commit slot, weekly sheet'),
+    cardHtml('This month best case', fmtAED(c.salesA.monthBestCase), 'Upside on top of commit')
+  ].join('');
+
+  const ob = c.ordersB;
+  document.getElementById('ordersCards').innerHTML = [
+    cardHtml('Committed — XS1', ob.committed.xs1, fmtMonth(c.now) + ' · commit sheet', 'AUTO'),
+    cardHtml('Committed — XP1', ob.committed.xp1, fmtMonth(c.now) + ' · commit sheet', 'AUTO'),
+    cardHtml('Ordered FY — XS1', ob.ordered.xs1, ob.orderedThisMonth.xs1 + ' this month · won deals, SalesForce', 'AUTO'),
+    cardHtml('Ordered FY — XP1', ob.ordered.xp1, ob.orderedThisMonth.xp1 + ' this month · won deals, SalesForce', 'AUTO'),
+    cardHtml('Delivered FY — XS1', ob.closed.xs1, ob.closedThisMonth.xs1 + ' this month · Delivery Tracker', 'AUTO'),
+    cardHtml('Delivered FY — XP1', ob.closed.xp1, ob.closedThisMonth.xp1 + ' this month · Delivery Tracker', 'AUTO')
+  ].join('');
+
+  document.getElementById('ordersTable').innerHTML = `
+    <tr><th>Basis</th><th>XS1 units</th><th>XP1 units</th><th>Total</th></tr>
+    <tr><td>Committed (weekly commit sheet, this month)</td><td>${ob.committed.xs1}</td><td>${ob.committed.xp1}</td><td>${ob.committed.xs1+ob.committed.xp1}</td></tr>
+    <tr><td>Ordered — this month (won deals, SalesForce)</td><td>${ob.orderedThisMonth.xs1}</td><td>${ob.orderedThisMonth.xp1}</td><td>${ob.orderedThisMonth.xs1+ob.orderedThisMonth.xp1}</td></tr>
+    <tr><td><b>Ordered — FY to date (won deals, SalesForce)</b></td><td><b>${ob.ordered.xs1}</b></td><td><b>${ob.ordered.xp1}</b></td><td><b>${ob.ordered.xs1+ob.ordered.xp1}</b></td></tr>
+    <tr><td>Delivered — this month (Delivery Tracker)</td><td>${ob.closedThisMonth.xs1}</td><td>${ob.closedThisMonth.xp1}</td><td>${ob.closedThisMonth.xs1+ob.closedThisMonth.xp1}</td></tr>
+    <tr><td><b>Delivered — FY to date (Delivery Tracker, cumulative)</b></td><td><b>${ob.closed.xs1}</b></td><td><b>${ob.closed.xp1}</b></td><td><b>${ob.closed.xs1+ob.closed.xp1}</b></td></tr>`
+    + (ob.noDeviceList.length ? `<tr><td colspan="4" style="color:var(--warn);font-size:12px;">No machine listed in Finance or SalesForce, so not counted as ordered: ${esc(ob.noDeviceList.join(', '))}.</td></tr>` : '')
+    + (ob.closedDealsWithoutMapping > 0 ? `<tr><td colspan="4" style="color:var(--warn);font-size:12px;">${ob.closedDealsWithoutMapping} closed delivery record(s) have no delivery date, so they can't be placed in a month and aren't counted above.</td></tr>` : '')
+    + (ob.closed.unmapped > 0 ? `<tr><td colspan="4" style="color:var(--warn);font-size:12px;">${ob.closed.unmapped} closed unit(s) had a model name I couldn't classify as XS1 or XP1 — check Data Health.</td></tr>` : '');
+
+  renderOrdersAudit();
+}
+
+// Full per-record listing behind the Units Closed count — every row in the
+// Delivery Tracker with what it classified as and, if it's NOT in the FY
+// closed total, exactly why not. This exists so Ahmed can line it up
+// against the tracker itself and point at the exact record(s) that are
+// off, instead of us going back and forth guessing at filter rules.
+function renderOrdersAudit() {
+  const el = document.getElementById('ordersAuditTable');
+  if (!el) return;
+  const rows = safeArr(computed.del.deliveries);
+  const fySet = new Set(computed.fyMonths);
+  const sorted = rows.slice().sort((a, b) => String(b.deliveryDate || '').localeCompare(String(a.deliveryDate || '')));
+  const trs = sorted.map(r => {
+    const cls = classifyDeliveryModel(r.model);
+    const closedStage = isClosedDelivery(r.status);
+    const mk = ymKeyFromISODate(r.deliveryDate);
+    let reason = '';
+    let included = false;
+    if (!closedStage) reason = 'excluded — status is OPEN';
+    else if (cls === 'Other') reason = 'excluded — model not recognized as XS1/XP1';
+    else if (!mk) reason = 'excluded — no delivery date';
+    else if (!fySet.has(mk)) reason = 'excluded — delivery date outside Jan–' + fmtMonth(computed.now);
+    else { reason = 'counted'; included = true; }
+    return `<tr>
+      <td>${esc(r.id || '')}</td>
+      <td>${esc(r.receiver || '')}</td>
+      <td>${esc(r.model || '')}</td>
+      <td>${esc(cls)}</td>
+      <td>${esc(r.status || '')}</td>
+      <td>${esc(r.deliveryDate || '')}</td>
+      <td style="color:${included ? 'var(--ok)' : 'var(--muted)'};font-weight:${included ? '700' : '400'}">${esc(reason)}</td>
+    </tr>`;
+  }).join('');
+  el.innerHTML = `<tr><th>ID</th><th>Receiver</th><th>Model</th><th>Classified</th><th>Status</th><th>Delivery date</th><th>In FY closed count?</th></tr>` +
+    (trs || `<tr><td colspan="7">No delivery records loaded — check Data Health.</td></tr>`);
+}
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function rentCardSub(r) {
+  const parts = [];
+  if (!r.activeQuarter) {
+    parts.push('no upcoming quarter entered');
+  } else {
+    const d = r.activeQuarter.daysUntilDue;
+    const when = d == null ? '' : (d < 0 ? Math.abs(d) + 'd overdue' : d === 0 ? 'due today' : 'in ' + d + 'd');
+    parts.push(r.isDueSoon
+      ? ('due ' + r.activeQuarter.dueDate + ' · ' + when + ' — added to total')
+      : ('next due ' + r.activeQuarter.dueDate + ' · ' + when + ' — not yet added'));
+  }
+  if (r.includeOneTime && r.oneTimeTotal) parts.push('+ ' + fmtAED(r.oneTimeTotal) + ' one-time');
+  return parts.join(' · ');
+}
+
+function renderFinance() {
+  const c = computed.financeC;
+  const incomeIsOverridden = c.incomeOxefitManual != null;
+  document.getElementById('financeCards').innerHTML = [
+    cardHtml('Salaries', fmtAED(c.salaries), 'Due this month · HR Monthly Salaries', 'AUTO'),
+    cardHtml('Showroom rent', fmtAED(c.rentShowroom.cost), rentCardSub(c.rentShowroom), 'MANUAL'),
+    cardHtml('Warehouse rent', fmtAED(c.rentWarehouse.cost), rentCardSub(c.rentWarehouse), 'MANUAL'),
+    cardHtml('Marketing', fmtAED(c.marketing), c.marketingIsActual ? 'Spent this month · cost ledger' : 'Monthly plan · Finance cost centre', c.marketingIsActual ? 'MANUAL' : 'AUTO'),
+    cardHtml('Total cost (this month)', fmtAED(c.totalCost), 'Salaries + rent + marketing, this month only', 'AUTO'),
+    cardHtml('Income to OxeFit (all-time)', fmtAED(c.incomeOxefit),
+      incomeIsOverridden ? 'Manual override — auto figure is ' + fmtAED(c.incomeOxefitAuto) : 'Paid to OxeFit · Finance · since day 0 · ' + c.oxefitIncome.dealsWithCost + ' deal(s)',
+      incomeIsOverridden ? 'MANUAL' : 'AUTO')
+  ].join('');
+
+  renderRentForms();
+
+  // The override field is only ever populated from a saved manual value —
+  // never from the auto figure — so an empty box unambiguously means
+  // "use Finance's automatic number", and re-saving blank clears the override.
+  document.getElementById('mIncomeOxefit').value = (c.incomeOxefitManual != null) ? c.incomeOxefitManual : '';
+  document.getElementById('mIncomeOxefit').placeholder = 'auto: ' + Math.round(c.incomeOxefitAuto).toLocaleString('en-US');
+  const own = safeObj(RAW.own); const manual = safeObj(own.manual);
+  document.getElementById('mFinanceNote').value = manual.financeNote || '';
+}
+
+// Quarters are edited as a growable list of {dueDate, amount, paid} rows
+// per property. rentDraft holds in-progress add/remove edits so a row can
+// be added or removed without hitting OneDrive first — it's reset to null
+// (falling back to the last-saved/computed data) whenever a fresh dataset
+// is rendered. Reading it back out at Save time is what makes "enter all
+// 4 quarters for the year up front" possible in one sitting.
+let rentDraft = null;
+
+function currentRentQuarters(key) {
+  if (rentDraft && rentDraft[key]) return rentDraft[key];
+  const data = key === 'showroom' ? computed.financeC.rentShowroom : computed.financeC.rentWarehouse;
+  return (data && data.quarters) ? data.quarters.map(q => ({ dueDate: q.dueDate, amount: q.amount, paid: q.paid })) : [];
+}
+
+// Reads every rendered quarter row straight from the DOM (so in-progress
+// edits are never lost), keyed by property. Used both to carry state
+// across an add/remove click and as the final read at Save time.
+function collectRentDraftFromDOM() {
+  const draft = { showroom: [], warehouse: [] };
+  ['showroom', 'warehouse'].forEach(key => {
+    const idp = key === 'showroom' ? 'mRentShowroom' : 'mRentWarehouse';
+    const rows = currentRentQuarters(key);
+    rows.forEach((_, i) => {
+      const dateEl = document.getElementById(`${idp}Q_${i}_date`);
+      if (!dateEl) return;
+      const amtEl = document.getElementById(`${idp}Q_${i}_amount`);
+      const paidEl = document.getElementById(`${idp}Q_${i}_paid`);
+      draft[key].push({
+        dueDate: dateEl.value || '',
+        amount: (amtEl && amtEl.value !== '') ? Number(amtEl.value) : '',
+        paid: !!(paidEl && paidEl.checked)
+      });
+    });
+  });
+  return draft;
+}
+
+function addRentQuarter(key) {
+  const draft = collectRentDraftFromDOM();
+  draft[key].push({ dueDate: '', amount: '', paid: false });
+  rentDraft = draft;
+  renderRentForms();
+}
+
+function removeRentQuarter(key, idx) {
+  const draft = collectRentDraftFromDOM();
+  draft[key].splice(idx, 1);
+  rentDraft = draft;
+  renderRentForms();
+}
+
+function renderRentForms() {
+  const props = [
+    { key: 'showroom', idp: 'mRentShowroom', label: 'Showroom rent', data: computed.financeC.rentShowroom },
+    { key: 'warehouse', idp: 'mRentWarehouse', label: 'Warehouse rent', data: computed.financeC.rentWarehouse }
+  ];
+  document.getElementById('rentForms').innerHTML = props.map(p => {
+    const r = p.data, idp = p.idp, key = p.key;
+    const rows = currentRentQuarters(key);
+    const quarterRows = rows.map((q, i) => {
+      const due = hrDate(q.dueDate);
+      const daysUntilDue = due ? hrDaysBetween(new Date(), due) : null;
+      const dueSoon = !q.paid && daysUntilDue != null && daysUntilDue <= 30;
+      const statusBadge = q.paid
+        ? '<span class="badge ok">Paid</span>'
+        : (daysUntilDue == null ? '' : dueSoon
+            ? `<span class="badge ${daysUntilDue < 0 ? 'bad' : 'warn'}">${daysUntilDue < 0 ? Math.abs(daysUntilDue) + 'd overdue' : daysUntilDue === 0 ? 'due today' : 'due in ' + daysUntilDue + 'd'}</span>`
+            : `<span class="badge muted">in ${daysUntilDue}d</span>`);
+      return `<div class="field-row" style="align-items:center;">
+        <div class="field"><label>${i === 0 ? 'Due date' : ''}</label><input type="date" id="${idp}Q_${i}_date" value="${q.dueDate || ''}"></div>
+        <div class="field"><label>${i === 0 ? 'Amount (AED)' : ''}</label><input type="number" id="${idp}Q_${i}_amount" step="1" value="${q.amount === '' || q.amount == null ? '' : q.amount}"></div>
+        <label style="display:flex;align-items:center;gap:6px;font-weight:normal;${i===0?'margin-top:22px;':''}"><input type="checkbox" id="${idp}Q_${i}_paid" style="width:auto;" ${q.paid ? 'checked' : ''}> Paid</label>
+        <div style="${i===0?'margin-top:22px;':''}">${statusBadge}</div>
+        <button type="button" class="btn small" style="${i===0?'margin-top:22px;':''}" onclick="removeRentQuarter('${key}', ${i})">✕</button>
+      </div>`;
+    }).join('') || '<p class="hint">No quarters entered yet — add one below for each upcoming due date this year.</p>';
+    return `<div class="card" style="margin-bottom:12px;">
+      <h3>${p.label} <span class="manual-tag">MANUAL</span></h3>
+      <p class="hint">Agreed annually, due quarterly. Enter every quarter's due date + amount for the year up front — each one is added to Total cost automatically once it's within 30 days of its due date (no need to flip anything by hand), and drops off once you tick "Paid".</p>
+      <div class="field"><label>Annual rent (AED/year, for reference)</label><input type="number" id="${idp}Annual" step="1" value="${r.annual || ''}" style="max-width:220px;"></div>
+      <div style="margin-top:10px;">${quarterRows}</div>
+      <button type="button" class="btn small" onclick="addRentQuarter('${key}')">+ Add quarter</button>
+      <p class="hint" style="margin-top:14px;">One-time payment (e.g. at lease signing) — split into its 3 components:</p>
+      <div class="field-row">
+        <div class="field"><label>Quarterly payment (AED)</label><input type="number" id="${idp}OTQuarterly" step="1" value="${r.oneTime.quarterlyPayment || ''}"></div>
+        <div class="field"><label>Security deposit (AED)</label><input type="number" id="${idp}OTDeposit" step="1" value="${r.oneTime.securityDeposit || ''}"></div>
+        <div class="field"><label>Agent fees (AED)</label><input type="number" id="${idp}OTAgent" step="1" value="${r.oneTime.agentFees || ''}"></div>
+      </div>
+      <div class="field-row" style="align-items:center;">
+        <label style="display:flex;align-items:center;gap:6px;font-weight:normal;"><input type="checkbox" id="${idp}OTInclude" style="width:auto;" ${r.includeOneTime ? 'checked' : ''}> Include this one-time payment (${fmtAED(r.oneTimeTotal)}) in this month's total cost</label>
+      </div>
+    </div>`;
+  }).join('') + `<button class="btn primary small" onclick="saveManualInputs()">Save rent figures</button>`;
+}
+
+// ---- Total Cost (Annual) — a growable list of {month, salaries, marketing,
+// rentPaid, onboarding, otherExpenses} rows Ahmed fills in by hand as each
+// month closes out. Same draft/add/remove pattern as the rent quarters
+// above, kept as its own small draft object so editing it doesn't disturb
+// rentDraft.
+let annualCostDraft = null;
+
+function currentAnnualCostMonths() {
+  if (annualCostDraft) return annualCostDraft;
+  const months = computed.financeC ? computed.financeC.annualCostMonths : [];
+  return (months || []).map(m => ({ month: m.month, salaries: m.salaries, marketing: m.marketing, rentPaid: m.rentPaid, onboarding: m.onboarding, otherExpenses: m.otherExpenses }));
+}
+
+function collectAnnualCostDraftFromDOM() {
+  const rows = currentAnnualCostMonths();
+  const out = [];
+  const num = id => { const el = document.getElementById(id); return (!el || el.value === '') ? '' : Number(el.value); };
+  rows.forEach((_, i) => {
+    const monthEl = document.getElementById(`mAnnualCost_${i}_month`);
+    if (!monthEl) return;
+    out.push({
+      month: monthEl.value || '',
+      salaries: num(`mAnnualCost_${i}_salaries`),
+      marketing: num(`mAnnualCost_${i}_marketing`),
+      rentPaid: num(`mAnnualCost_${i}_rentPaid`),
+      onboarding: num(`mAnnualCost_${i}_onboarding`),
+      otherExpenses: num(`mAnnualCost_${i}_otherExpenses`)
+    });
+  });
+  return out;
+}
+
+function addAnnualCostMonth() {
+  const draft = collectAnnualCostDraftFromDOM();
+  draft.push({ month: '', salaries: '', marketing: '', rentPaid: '', onboarding: '', otherExpenses: '' });
+  annualCostDraft = draft;
+  renderAnnualCost();
+}
+
+function removeAnnualCostMonth(idx) {
+  const draft = collectAnnualCostDraftFromDOM();
+  draft.splice(idx, 1);
+  annualCostDraft = draft;
+  renderAnnualCost();
+}
+
+function costMonthsNote(f) {
+  const y = String(computed.now.getFullYear()), typed = f.annualCostMonths.filter(m => m.month.startsWith(y) && m.salaries).length;
+  return typed + ' month(s) entered' + (f.autoCostMonths.length ? ' · ' + f.autoCostMonths.map(m => MON3[Number(m.month.slice(5)) - 1]).join(', ') + ' filled from HR, rent and Finance' : '');
+}
+function renderAnnualCost() {
+  const c = computed.financeC;
+  document.getElementById('annualCostCards').innerHTML = [
+    cardHtml('Total cost (annual)', fmtAED(c.annualCostTotal), costMonthsNote(c), c.autoCostMonths.length ? 'AUTO' : 'MANUAL'),
+    cardHtml('Orders to OxeFit (FY)', fmtAED(c.ordersToOxefitFY), 'All orders closed this FY, paid or not yet paid · ' + c.oxefitIncomeFY.dealsWithCost + ' deal(s) · of which ' + fmtAED(c.incomeOxefitFY) + ' paid', 'AUTO'),
+    cardHtml('Income to OxeFit (all-time)', fmtAED(c.incomeOxefit), 'For reference — since day 0, see Finance tab', 'AUTO')
+  ].join('')
+    + `<div class="card"><h3>Gap (FY)</h3><div class="big" style="color:${c.gapFY>=0?'var(--ok)':'var(--bad)'}">${c.gapFY>=0?'+':''}${fmtAED(c.gapFY)}</div><div class="sub">Orders to OxeFit (FY) − Total cost (annual)</div></div>`;
+
+  const rows = currentAnnualCostMonths();
+  const monthRows = rows.map((m, i) => {
+    const total = (Number(m.salaries) || 0) + (Number(m.marketing) || 0) + (Number(m.rentPaid) || 0) + (Number(m.onboarding) || 0) + (Number(m.otherExpenses) || 0);
+    const val = v => (v === '' || v == null) ? '' : v;
+    return `<div class="field-row" style="align-items:center;">
+      <div class="field"><label>${i === 0 ? 'Month' : ''}</label><input type="month" id="mAnnualCost_${i}_month" value="${m.month || ''}"></div>
+      <div class="field"><label>${i === 0 ? 'Salaries (AED)' : ''}</label><input type="number" id="mAnnualCost_${i}_salaries" step="1" value="${val(m.salaries)}"></div>
+      <div class="field"><label>${i === 0 ? 'Marketing (AED)' : ''}</label><input type="number" id="mAnnualCost_${i}_marketing" step="1" value="${val(m.marketing)}"></div>
+      <div class="field"><label>${i === 0 ? 'Rent paid (AED)' : ''}</label><input type="number" id="mAnnualCost_${i}_rentPaid" step="1" value="${val(m.rentPaid)}"></div>
+      <div class="field"><label>${i === 0 ? 'Onboarding cost (AED)' : ''}</label><input type="number" id="mAnnualCost_${i}_onboarding" step="1" value="${val(m.onboarding)}"></div>
+      <div class="field"><label>${i === 0 ? 'Other expenses (AED)' : ''}</label><input type="number" id="mAnnualCost_${i}_otherExpenses" step="1" value="${val(m.otherExpenses)}"></div>
+      <div style="${i===0?'margin-top:22px;':''}" class="sub">${fmtAED(total)}</div>
+      <button type="button" class="btn small" style="${i===0?'margin-top:22px;':''}" onclick="removeAnnualCostMonth(${i})">✕</button>
+    </div>`;
+  }).join('') || '<p class="hint">No months entered yet — add one below for each month as it closes out.</p>';
+
+  document.getElementById('annualCostForms').innerHTML = `<div class="card">
+      <h3>Monthly cost ledger <span class="manual-tag">MANUAL</span></h3>
+      <p class="hint">One row per month — salaries, marketing, rent, onboarding cost, and any other/miscellaneous expenses actually paid that month. These add up to Total cost (annual) above.</p>
+      ${monthRows}
+      <button type="button" class="btn small" onclick="addAnnualCostMonth()">+ Add month</button>
+    </div>
+    <button class="btn primary small" style="margin-top:12px;" onclick="saveManualInputs()">Save annual cost figures</button>`;
+}
+
+const RELOCATION_STATUSES = ['Not started','Searching','Shortlisting','Negotiating','Signed','Fit-out','Moved in'];
+const SALARY_OPT_STATUSES = ['Not started','Reviewing','Restructuring','Renegotiating','Implemented'];
+
+function pctColor(p) { return p == null ? 'var(--muted)' : (p >= 0 ? 'var(--ok)' : 'var(--bad)'); }
+function fmtPctOptimized(p) { return p == null ? '—' : (p >= 0 ? '+' : '') + p.toFixed(0) + '%'; }
+
+function renderShowroom() {
+  const targets = computed.costOptTargets || [];
+  document.getElementById('costOptCards').innerHTML = targets.map(x =>
+    `<div class="card"><h3>${x.name}</h3><div class="big" style="color:${pctColor(x.pctOptimized)}">${fmtPctOptimized(x.pctOptimized)}</div><div class="sub">${fmtAED(x.current)} → ${fmtAED(x.target)}${x.date ? ' · target ' + x.date : ''}</div></div>`
+  ).join('') + `<div class="card"><h3>Total (a year)</h3><div class="big" style="color:${pctColor(computed.costOptTotalPct)}">${fmtPctOptimized(computed.costOptTotalPct)}</div><div class="sub">${fmtAED(computed.costOptTotals.current)} → ${fmtAED(computed.costOptTotals.target)}</div></div>`;
+
+  document.getElementById('relocationForms').innerHTML = targets.map(x => {
+    const key = x.key, p = x.name;
+    const isSalaries = p === 'Salaries';
+    const statusOptions = isSalaries ? SALARY_OPT_STATUSES : RELOCATION_STATUSES;
+    const currentPlaceholder = isSalaries ? ('auto: ' + Math.round(computed.financeC.salaries).toLocaleString('en-US') + '/mo') : '';
+    return `<div class="card" style="margin-bottom:12px;">
+      <h3>${p} <span class="sub" style="font-weight:normal;color:${pctColor(x.pctOptimized)};">${fmtPctOptimized(x.pctOptimized)} optimized</span></h3>
+      <div class="field-row">
+        <div class="field"><label>Status</label>
+          <select id="rel_${key}_status">
+            ${statusOptions.map(s=>`<option ${x.status===s?'selected':''}>${s}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field"><label>% complete</label><input type="number" min="0" max="100" id="rel_${key}_pct" value="${x.pct||0}"></div>
+        <div class="field"><label>${isSalaries ? 'Target date' : 'Target move date'}</label><input type="date" id="rel_${key}_date" value="${x.date||''}"></div>
+        <div class="field"><label>${isSalaries ? 'Current cost (AED/mo)' : 'Current rent (AED/year)'}</label><input type="number" id="rel_${key}_currentRent" value="${x.current||''}" ${currentPlaceholder ? `placeholder="${currentPlaceholder}"` : ''}></div>
+        <div class="field"><label>${isSalaries ? 'Target cost (AED/mo)' : 'New rent (AED/year)'}</label><input type="number" id="rel_${key}_newRent" value="${x.target||''}"></div>
+      </div>
+      <div class="field"><label>Notes</label><textarea id="rel_${key}_notes">${x.notes||''}</textarea></div>
+      <div class="progress" style="margin-top:8px;"><div style="width:${x.pct||0}%"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderTargets() {
+  const t = computed.targetsE;
+  document.getElementById('targetCards').innerHTML = [
+    cardHtml('Last year closed (' + (computed.now.getFullYear() - 1) + ')', fmtAED(t.lastYearAchieved), 'Full-year closed won, CoreV SalesForce', 'AUTO'),
+    cardHtml('FY sales target', fmtAED(t.fyTarget), targetBasis(t), 'AUTO'),
+    cardHtml('FY achieved', fmtAED(t.fyAchieved), pct(t.progressPct) + ' of target', 'AUTO')
+  ].join('');
+  document.getElementById('mFyGrowthPct').value = t.fyGrowthPct == null ? '' : t.fyGrowthPct;
+  document.getElementById('mFyFixedTarget').value = t.fyFixedTarget || '';
+}
+
+function renderLeads() {
+  const l = computed.leadsF;
+  const stageCards = Object.keys(l.byStage).map(st => cardHtml(st, l.byStage[st], 'leads')).join('');
+  document.getElementById('leadsCards').innerHTML = cardHtml('Total leads this month', l.total, fmtMonth(computed.now), 'AUTO') + stageCards;
+  document.getElementById('leadsTable').innerHTML = `<tr><th>Name</th><th>Company</th><th>Stage</th><th>Source</th></tr>` +
+    l.list.map(x => `<tr><td>${x.name||''}</td><td>${x.company||''}</td><td><span class="badge muted">${x.stage||''}</span></td><td>${x.source||''}</td></tr>`).join('');
+}
+
+function renderTeam() {
+  const list = showOnlyActiveEmployees ? computed.teamG.filter(e => e.status === 'Active') : computed.teamG;
+  document.getElementById('teamList').innerHTML = list.map(e => `
+    <div class="emp-card">
+      <div class="row1">
+        <div><span class="name">${e.name}</span> <span class="meta">${e.designation||''} · ${e.region}</span></div>
+        <span class="badge ${e.status==='Active'?'ok':e.status==='Exited'?'bad':'warn'}">${e.status}</span>
+      </div>
+      <div class="meta" style="margin:6px 0;">Deals closed this month: <b>${e.closuresThisMonth}</b></div>
+      <textarea placeholder="Achievement / closure note this week…" id="note_${e.name.replace(/\s+/g,'_')}">${e.note}</textarea>
+    </div>`).join('') || '<p class="hint">No active employees.</p>';
+}
+
+function renderHealth() {
+  const rows = [
+    ['crmDeals', SOURCES.crmDeals, computed.crm.deals.length + ' deal(s)'],
+    ['crmCommitments', SOURCES.crmCommitments, computed.crm.commitments.length + ' commitment(s)'],
+    ['crmLeads', SOURCES.crmLeads, computed.crm.leads.length + ' lead(s)'],
+    ['crmConfig', SOURCES.crmConfig, computed.crm.owners.length + ' owner(s), ' + computed.crm.stages.length + ' stage(s)'],
+    ['crmQuotes', SOURCES.crmQuotes, computed.crm.quotes.length + ' quote(s)'],
+    ['hr', SOURCES.hr, computed.hr.employees.length + ' employees'],
+    ['finance', SOURCES.finance, Object.keys(computed.fin.v).length + ' saved fields'],
+    ['delivery', SOURCES.delivery, computed.del.deliveries.length + ' delivery record(s)'],
+    ['own', OWN_FILE, 'manual inputs + snapshots']
+  ];
+  document.getElementById('healthCards').innerHTML = rows.map(([key, path, note]) => {
+    const h = HEALTH[key] || {};
+    const ok = h.ok;
+    return `<div class="card"><h3>${key}</h3><div class="big" style="font-size:16px;"><span class="badge ${ok?'ok':'bad'}">${ok?'Loaded':'Failed'}</span></div><div class="sub">${path}</div><div class="sub">${ok ? note : (h.note||'')}</div></div>`;
+  }).join('');
+  const ob = computed.ordersB;
+  document.getElementById('healthDetail').innerHTML = `<p class="hint">Marketing: ${computed.financeC.marketingIsActual ? 'the amount typed for this month in the cost ledger' : 'Finance > Cost centre > Central shared-services / month'} = ${fmtAED(computed.financeC.marketing)}. Rent comes from the quarters on the Finance tab: one counts from 30 days before its due date until it is ticked Paid.</p>
+  <p class="hint">Salaries: read ${computed.hr.employees.length} employee record(s) from HR and reproduced HR's own "Due this month" total for ${fmtMonth(computed.now)} (matches HR's Monthly Salaries tab) — full monthly salary for anyone active the whole month, a prorated slice (active days ÷ days in month) for a joiner or leaver, plus onboarding cost (visa + insurance) in a joiner's first month. Employees are counted by start/end date, same as HR, not by status field.</p>
+  <p class="hint">Closed Won here is every deal in CoreV SalesForce at a stage marked "won" whose close date falls in the period — read straight from its OneDrive files (deals.json + config.json's stage list), so it's live the moment a deal is moved to Closed Won there, with no separate refresh step.</p>
+  <p class="hint">Closed XS1/XP1 units (FY lump sum): read from the <b>Delivery Tracker</b> (the delivery CRM) — ${computed.del.deliveries.length} delivery record(s) total, ${ob.closedDealsCount} past the OPEN stage (Delivered - pending session / Delivered - installation pending / Postponed / Closed), of which ${ob.closedDealsWithoutMapping} have no delivery date and can't be placed in a month, and ${ob.closed.unmapped} have a model name that isn't recognized as XS1 or XP1. FY-to-date = those records whose delivery date falls in Jan–${fmtMonth(computed.now)}, matching the scope of the FY Achieved (AED) figure above.</p>
+  <p class="hint">Orders to OxeFit: every won deal once, at Finance's unit costs. Machines come from Finance's device list, or from the SalesForce quote or deal when Finance has none. All-time: ${fmtAED(computed.financeC.oxefitIncome.totalCost)} ordered, ${fmtAED(computed.financeC.oxefitIncome.paid)} paid, ${fmtAED(computed.financeC.oxefitIncome.outstanding)} still to pay.</p>
+  <p class="hint">Sales without VAT: how VAT was taken out of each SalesForce value. "Not known" means the value is counted as it stands: put the matching quote on the deal in SalesForce and it is worked out here.</p><div class="rtable-wrap" style="margin-top:10px;"><table><tr><th>Deal</th><th>Year</th><th>SalesForce value</th><th>VAT in it?</th><th>Counted without VAT</th><th>Known from</th></tr>${computed.salesA.vatList.map(o => `<tr><td>${esc(o.name)}</td><td>${o.year}</td><td>${fmtAED(o.amount)}</td><td>${{ with: 'Yes', without: 'No', fixed: 'Set by hand', unknown: 'Not known', none: '' }[o.basis]}</td><td>${fmtAED(o.net)}</td><td>${esc(o.source)}</td></tr>`).join('')}</table></div><div class="rtable-wrap" style="margin-top:10px;"><table><tr><th>Won deal (this FY)</th><th>Machines from</th><th>XS1</th><th>XP1</th><th>Cost from OxeFit</th><th>Paid</th></tr>${computed.financeC.fyOrderList.map(o => `<tr><td>${esc(o.name)}</td><td>${esc(o.source)}${o.approx ? ' (3-year cost used)' : ''}</td><td>${o.units.xs1}</td><td>${o.units.xp1}</td><td>${fmtAED(o.cost)}</td><td>${fmtAED(o.paid)}</td></tr>`).join('')}</table></div><p class="hint">Gap (FY) = Orders to OxeFit ${fmtAED(computed.financeC.ordersToOxefitFY)} − Total cost (annual) ${fmtAED(computed.financeC.annualCostTotal)}.</p>`;
+}
+
+function renderReport() {
+  const c = computed;
+  const heroKpi = (lbl, val, foot, color) => `<div class="hero-kpi"><div class="lbl">${lbl}</div><div class="val"${color ? ` style="color:${color};"` : ''}>${val}</div><div class="foot">${foot||''}</div></div>`;
+  const totalClosedUnits = c.ordersB.closed.xs1 + c.ordersB.closed.xp1;
+
+  const html = `
+    <div class="report-hero">
+      <div class="income-banner">
+        <span class="lbl">Income to OxeFit (all-time)</span>
+        <span class="val">${fmtAED(c.financeC.incomeOxefit)}</span>
+        <span class="sub">${(c.financeC.incomeOxefitManual != null ? 'Manual override' : 'Paid to OxeFit · Finance') + ' · since day 0'}</span>
+      </div>
+      <div class="eyebrow">Weekly Business Report · Core Velocity → OxeFit</div>
+      <h1>${fmtMonth(c.now)}</h1>
+      <div class="meta-line">Generated ${c.now.toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})} · FY${c.now.getFullYear()} to date · sales without VAT</div>
+      <div class="hero-kpis">
+        ${heroKpi('Target Set (FY)', fmtAED(c.targetsE.fyTarget), targetBasis(c.targetsE))}
+        ${heroKpi('FY Achieved', fmtAED(c.salesA.fyAchieved), pct(c.targetsE.progressPct) + ' of FY target')}
+        ${heroKpi('This Month Achieved', fmtAED(c.salesA.monthAchieved), 'vs. committed ' + fmtAED(c.salesA.monthCommitted))}
+        ${heroKpi('Orders to OxeFit (FY)', fmtAED(c.financeC.ordersToOxefitFY), c.financeC.oxefitIncomeFY.dealsWithCost + ' deal(s) · paid or not yet paid')}
+        ${heroKpi('Units Delivered (FY)', String(totalClosedUnits), c.ordersB.closed.xs1 + ' XS1 · ' + c.ordersB.closed.xp1 + ' XP1')}
+        ${heroKpi('Marketing Leads Generated (this month)', String(c.leadsF.total), Object.keys(c.leadsF.byStage).length + ' stage(s) active')}
+        ${heroKpi('Finance Gap (FY)', (c.financeC.gapFY>=0?'+':'') + fmtAED(c.financeC.gapFY), 'Orders to OxeFit (FY) − Total cost (annual)', c.financeC.gapFY>=0?'var(--ok)':'var(--bad)')}
+        ${heroKpi('Cost Optimizing Target (going forward)', c.costOptTotalPct==null?'—':(c.costOptTotalPct>=0?'+':'')+c.costOptTotalPct.toFixed(0)+'%', fmtAED(c.costOptTotals.current) + ' → ' + fmtAED(c.costOptTotals.target), c.costOptTotalPct==null?'var(--muted)':(c.costOptTotalPct>=0?'var(--ok)':'var(--bad)'))}
+      </div>
+      <div class="hero-charts">
+        ${targetProgressChartHTML(c.targetsE.fyTarget, c.targetsE.fyAchieved, 'FY Target vs. Achieved')}
+        ${costDistributionChartHTML(c.financeC, 'Total Cost Distribution (this month)')}
+      </div>
+    </div>
+
+    <div class="rsec">
+      <div class="rsec-head"><span class="letter">a</span><h2>Sales achieved vs. committed</h2><span class="rsub">${fmtMonth(c.now)}</span></div>
+      <div class="grid cols-4">
+        ${cardHtml('FY-to-date achieved', fmtAED(c.salesA.fyAchieved), 'Jan – ' + fmtMonth(c.now))}
+        ${cardHtml('This month achieved', fmtAED(c.salesA.monthAchieved), fmtMonth(c.now))}
+        ${cardHtml('This month committed', fmtAED(c.salesA.monthCommitted), 'Commit slot, weekly sheet')}
+        ${cardHtml('This month best case', fmtAED(c.salesA.monthBestCase), 'Upside on top of commit')}
+      </div>
+    </div>
+
+    <div class="rsec">
+      <div class="rsec-head"><span class="letter">b</span><h2>Commitments for Delivering XS1 and XP1</h2><span class="rsub">${fmtMonth(c.now)}</span></div>
+      <div class="grid cols-3">
+        ${cardHtml('Committed — XS1', c.ordersB.committed.xs1, 'This month · weekly commit sheet')}
+        ${cardHtml('Committed — XP1', c.ordersB.committed.xp1, 'This month · weekly commit sheet')}
+        ${cardHtml('Ordered FY — XS1', c.ordersB.ordered.xs1, c.ordersB.orderedThisMonth.xs1 + ' this month · won deals')}
+        ${cardHtml('Ordered FY — XP1', c.ordersB.ordered.xp1, c.ordersB.orderedThisMonth.xp1 + ' this month · won deals')}
+        ${cardHtml('Delivered FY — XS1', c.ordersB.closed.xs1, c.ordersB.closedThisMonth.xs1 + ' this month · Delivery Tracker')}
+        ${cardHtml('Delivered FY — XP1', c.ordersB.closed.xp1, c.ordersB.closedThisMonth.xp1 + ' this month · Delivery Tracker')}
+      </div>
+    </div>
+
+    <div class="rsec">
+      <div class="rsec-head"><span class="letter">c</span><h2>Finance — cost vs. income</h2><span class="rsub">This month: ${fmtMonth(c.now)}</span></div>
+      <div class="grid cols-4">
+        ${cardHtml('Salaries', fmtAED(c.financeC.salaries), 'Due this month · HR')}
+        ${cardHtml('Showroom rent', fmtAED(c.financeC.rentShowroom.cost), rentCardSub(c.financeC.rentShowroom))}
+        ${cardHtml('Warehouse rent', fmtAED(c.financeC.rentWarehouse.cost), rentCardSub(c.financeC.rentWarehouse))}
+        ${cardHtml('Marketing', fmtAED(c.financeC.marketing), c.financeC.marketingIsActual ? 'Spent this month' : 'Monthly plan · Finance')}
+      </div>
+      <div class="grid cols-2" style="margin-top:12px;">
+        ${cardHtml('Total cost (this month)', fmtAED(c.financeC.totalCost), 'Salaries + rent + marketing, this month only')}
+        ${cardHtml('Income to OxeFit (all-time)', fmtAED(c.financeC.incomeOxefit), (c.financeC.incomeOxefitManual != null ? 'Manual override' : 'Paid to OxeFit · Finance') + ' · since day 0, not month-scoped')}
+      </div>
+      <div class="rsec-head rsec-subhead"><span class="letter ghost">•</span><h2>Annual (fiscal-year-to-date)</h2></div>
+      <div class="grid cols-3">
+        ${cardHtml('Total cost (annual)', fmtAED(c.financeC.annualCostTotal), costMonthsNote(c.financeC))}
+        ${cardHtml('Orders to OxeFit (FY)', fmtAED(c.financeC.ordersToOxefitFY), 'Deals closed this FY, paid or not yet paid')}
+        <div class="card"><h3>Gap (FY)</h3><div class="big" style="color:${c.financeC.gapFY>=0?'var(--ok)':'var(--bad)'}">${c.financeC.gapFY>=0?'+':''}${fmtAED(c.financeC.gapFY)}</div><div class="sub">Orders to OxeFit (FY) − Total cost (annual)</div></div>
+      </div>
+    </div>
+
+    <div class="rsec">
+      <div class="rsec-head"><span class="letter">d</span><h2>Cost Optimizing Targets</h2></div>
+      <div class="rtable-wrap"><table>
+        <tr><th>Item</th><th>Status</th><th>% complete</th><th>Target date</th><th>Cost (current → target)</th><th>% optimized</th><th>Notes</th></tr>
+        ${c.costOptTargets.map(x=>`<tr><td>${x.name}</td><td><span class="badge muted">${x.status}</span></td><td>${x.pct}%</td><td>${x.date||'—'}</td><td>${x.current?fmtAED(x.current):'—'} → ${x.target?fmtAED(x.target):'—'}${x.current?(x.name==='Salaries'?' a month':' a year'):''}</td><td style="color:${x.pctOptimized==null?'var(--muted)':(x.pctOptimized>=0?'var(--ok)':'var(--bad)')};font-weight:700;">${x.pctOptimized==null?'—':(x.pctOptimized>=0?'+':'')+x.pctOptimized.toFixed(0)+'%'}</td><td>${x.notes||''}</td></tr>`).join('')}
+        <tr style="font-weight:700;"><td>Total (a year)</td><td>—</td><td>—</td><td>—</td><td>${fmtAED(c.costOptTotals.current)} → ${fmtAED(c.costOptTotals.target)}</td><td style="color:${c.costOptTotalPct==null?'var(--muted)':(c.costOptTotalPct>=0?'var(--ok)':'var(--bad)')};">${c.costOptTotalPct==null?'—':(c.costOptTotalPct>=0?'+':'')+c.costOptTotalPct.toFixed(0)+'%'}</td><td>—</td></tr>
+      </table></div>
+    </div>
+
+    <div class="rsec">
+      <div class="rsec-head"><span class="letter">e</span><h2>FY target progress</h2></div>
+      <div class="grid cols-3">
+        ${cardHtml('Last year closed (' + (c.now.getFullYear() - 1) + ')', fmtAED(c.targetsE.lastYearAchieved), 'Full-year closedWon')}
+        ${cardHtml('FY sales target', fmtAED(c.targetsE.fyTarget), targetBasis(c.targetsE))}
+        ${cardHtml('FY achieved', fmtAED(c.targetsE.fyAchieved), pct(c.targetsE.progressPct) + ' of target')}
+      </div>
+      <div class="progress" style="margin-top:12px;"><div style="width:${Math.min(100, c.targetsE.progressPct)}%"></div></div>
+    </div>
+
+    <div class="rsec">
+      <div class="rsec-head"><span class="letter">f</span><h2>Marketing leads this month</h2><span class="rsub">${c.leadsF.total} total</span></div>
+      <div class="grid oneline">
+        ${Object.keys(c.leadsF.byStage).map(s => cardHtml(s, c.leadsF.byStage[s], 'leads')).join('') || '<div class="rtable-wrap"><div class="empty">No leads recorded this month</div></div>'}
+      </div>
+    </div>
+
+    <div class="rsec">
+      <div class="rsec-head"><span class="letter">g</span><h2>Employee status &amp; closures</h2>
+        <label class="no-print" style="margin-left:auto;display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);"><input type="checkbox" class="active-emp-filter" style="width:auto;" onchange="toggleActiveEmployeesFilter(this.checked)"> Show only active</label>
+      </div>
+      <div class="rtable-wrap"><table>
+        <tr><th>Name</th><th>Region</th><th>Status</th><th>Closed this month</th><th>Note</th></tr>
+        ${(showOnlyActiveEmployees ? c.teamG.filter(e=>e.status==='Active') : c.teamG).map(e=>`<tr><td>${e.name}</td><td>${e.region}</td><td><span class="badge ${e.status==='Active'?'ok':e.status==='Exited'?'bad':'warn'}">${e.status}</span></td><td>${e.closuresThisMonth}</td><td>${e.note||''}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">No active employees</td></tr>'}
+      </table></div>
+    </div>
+  `;
+  document.getElementById('reportBody').innerHTML = html;
+
+  const own = safeObj(RAW.own); const snaps = safeObj(own.snapshots);
+  const keys = Object.keys(snaps).sort();
+  const last = keys.length ? keys[keys.length-1] : null;
+  document.getElementById('lastSnapshotLine').textContent = last ? ('Last snapshot saved: ' + last) : 'No snapshot saved yet';
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   MANUAL INPUT PERSISTENCE
+════════════════════════════════════════════════════════════════════ */
+function collectManualInputs() {
+  const own = safeObj(RAW.own);
+  const manual = Object.assign({}, safeObj(own.manual));
+  // Blank clears the override (falls back to Finance's auto "Paid to
+  // OxeFit" figure) — distinct from a deliberate override of 0, so this
+  // can't be collapsed to `Number(...) || 0`.
+  const incomeOxefitRaw = document.getElementById('mIncomeOxefit').value;
+  manual.incomeOxefit = (incomeOxefitRaw === '' || incomeOxefitRaw == null) ? null : Number(incomeOxefitRaw);
+  manual.financeNote = document.getElementById('mFinanceNote').value || '';
+
+  // Showroom/warehouse rent — annual figure (reference), the full list of
+  // quarters entered ahead of time (due date + amount + paid), and the
+  // one-time lease-signing payment split into its 3 components, plus
+  // whether that one-time total should count toward this month's cost.
+  // The quarters themselves are read straight from the DOM via
+  // collectRentDraftFromDOM() (shared with the add/remove-row logic) so
+  // whatever's on screen — including a quarter just added and not yet
+  // saved — is exactly what gets written.
+  const rentQuartersByKey = collectRentDraftFromDOM();
+  function collectRent(idp, key) {
+    const el = id => document.getElementById(id);
+    if (!el(idp + 'Annual')) return null; // form not rendered yet
+    return {
+      annual: Number(el(idp + 'Annual').value) || 0,
+      quarters: rentQuartersByKey[key],
+      oneTime: {
+        quarterlyPayment: Number(el(idp + 'OTQuarterly').value) || 0,
+        securityDeposit: Number(el(idp + 'OTDeposit').value) || 0,
+        agentFees: Number(el(idp + 'OTAgent').value) || 0
+      },
+      oneTimeIncluded: !!(el(idp + 'OTInclude') && el(idp + 'OTInclude').checked)
+    };
+  }
+  const rentShowroomIn = collectRent('mRentShowroom', 'showroom');
+  const rentWarehouseIn = collectRent('mRentWarehouse', 'warehouse');
+  if (rentShowroomIn || rentWarehouseIn) {
+    manual.rent = Object.assign({}, manual.rent);
+    if (rentShowroomIn) manual.rent.showroom = rentShowroomIn;
+    if (rentWarehouseIn) manual.rent.warehouse = rentWarehouseIn;
+  }
+  // Re-render will now rebuild rows from the freshly-saved data, not the
+  // in-progress add/remove draft.
+  rentDraft = null;
+
+  // Total Cost (Annual) — the manually entered month-by-month ledger
+  // (salaries/marketing/rent/onboarding/other expenses columns), read
+  // straight from the DOM the same way as the rent quarters above. The
+  // DOM already reflects computeAll()'s one-time migration of the brief
+  // v2.1.0 separate "Other Expenses" list into this ledger's Other
+  // expenses column, so this save captures that migrated total — clear
+  // the old separate list here so it isn't merged in a second time on the
+  // next load (which would double-count it).
+  manual.annualCost = { months: collectAnnualCostDraftFromDOM() };
+  annualCostDraft = null;
+  delete manual.otherExpenses;
+
+  const growthEl = document.getElementById('mFyGrowthPct');
+  manual.fyGrowthPct = (growthEl && growthEl.value !== '') ? Number(growthEl.value) : '';
+  const fixedEl = document.getElementById('mFyFixedTarget');
+  if (fixedEl) {
+    manual.fyTargets = Object.assign({}, safeObj(manual.fyTargets));
+    const yr = String(new Date().getFullYear());
+    if (fixedEl.value !== '') manual.fyTargets[yr] = Number(fixedEl.value); else delete manual.fyTargets[yr];
+  }
+  delete manual.costReductionTarget;
+  delete manual.costReductionAchieved;
+
+  const relocation = {};
+  COST_OPT_ITEMS.forEach(p => {
+    const k = p.replace(/\s+/g,'_');
+    const el = id => document.getElementById(id);
+    if (!el(`rel_${k}_status`)) return;
+    relocation[k] = {
+      status: el(`rel_${k}_status`).value,
+      pct: Number(el(`rel_${k}_pct`).value) || 0,
+      date: el(`rel_${k}_date`).value || '',
+      currentRent: Number(el(`rel_${k}_currentRent`).value) || 0,
+      newRent: Number(el(`rel_${k}_newRent`).value) || 0,
+      notes: el(`rel_${k}_notes`).value || ''
+    };
+  });
+  manual.relocation = relocation;
+
+  // Start from whatever notes are already saved, then overwrite with
+  // anything actually on screen. This preserves notes for employees
+  // currently hidden by the "Show only active" filter instead of wiping
+  // them out just because their textarea isn't in the DOM right now.
+  const employeeNotes = Object.assign({}, safeObj(manual.employeeNotes));
+  (computed.teamG || []).forEach(e => {
+    const el = document.getElementById('note_' + e.name.replace(/\s+/g,'_'));
+    if (el) employeeNotes[e.name] = el.value;
+  });
+  manual.employeeNotes = employeeNotes;
+
+  return manual;
+}
+
+async function saveManualInputs() {
+  const manual = collectManualInputs();
+  const own = Object.assign({}, safeObj(RAW.own), { manual });
+  setSync('syncing', 'Saving…');
+  const okWrite = await writeJsonFile(OWN_FILE, own);
+  RAW.own = own;
+  computeAll(); renderAll();
+  setSync(okWrite ? 'ok' : 'error', okWrite ? 'Saved' : 'Save failed — check connection');
+}
+
+function reportOnly(c) {
+  const { crm, hr, fin, del, ...rest } = c;
+  const out = Object.assign({}, rest);
+  out.leadsF = { total: c.leadsF.total, byStage: c.leadsF.byStage };
+  out.salesA = Object.assign({}, c.salesA, { vatList: undefined });
+  out.financeC = Object.assign({}, c.financeC, { fyOrderList: undefined });
+  return out;
+}
+async function saveSnapshot() {
+  const manual = collectManualInputs();
+  const own = Object.assign({}, safeObj(RAW.own), { manual });
+  const snaps = Object.assign({}, safeObj(own.snapshots));
+  const dateKey = new Date().toISOString().slice(0,10);
+  snaps[dateKey] = { savedAt: new Date().toISOString(), report: reportOnly(computed) };
+  own.snapshots = snaps;
+  setSync('syncing', 'Saving snapshot…');
+  const okWrite = await writeJsonFile(OWN_FILE, own);
+  RAW.own = own;
+  // Recompute (not just re-render the report) so that if the Finance tab's
+  // rent forms are opened next, they read the manual inputs — including
+  // rent quarters — that were just collected and saved here, rather than a
+  // stale cache from before this save (collectManualInputs() already
+  // cleared the in-progress add/remove draft on the assumption a recompute
+  // follows immediately).
+  computeAll();
+  renderReport();
+  setSync(okWrite ? 'ok' : 'error', okWrite ? 'Snapshot saved' : 'Save failed');
+}
+
+function downloadJson() {
+  const blob = new Blob([JSON.stringify(reportOnly(computed), null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'oxefit-weekly-report-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   EXPORT TO POWERPOINT — rasterizes the same rendered report (dark theme,
+   real card/table/chart markup, nothing re-typed) into slide images via
+   html2canvas, then assembles them into a .pptx with PptxGenJS. Layout:
+   slide 1 = the hero dashboard alone; then each pair of lettered sections
+   (a+b, c+d, e+f) shares one slide; the last section (g) gets its own
+   slide since 7 sections is an odd number. Each slide gets a real title
+   bar pulled straight from that slide's own section heading(s) in the
+   rendered DOM, so it always names exactly what's on the slide.
+════════════════════════════════════════════════════════════════════ */
+async function exportToPowerPoint(btnEl) {
+  if (typeof html2canvas === 'undefined' || typeof PptxGenJS === 'undefined') {
+    alert('PowerPoint export libraries failed to load (no internet access?). Try again once you\'re back online.');
+    return;
+  }
+  const reportBody = document.getElementById('reportBody');
+  const hero = reportBody.querySelector('.report-hero');
+  const sections = Array.from(reportBody.querySelectorAll(':scope > .rsec'));
+  if (!hero || sections.length < 7) { alert('Report isn\'t fully loaded yet — refresh data first.'); return; }
+
+  // Pull each section's own heading straight off the rendered DOM (letter +
+  // h2 text) so the slide title always names exactly what's on that slide,
+  // instead of a hand-typed label that can drift out of sync with the report.
+  const sectionHeading = (sec) => {
+    const h2 = sec.querySelector(':scope > .rsec-head > h2');
+    const letter = sec.querySelector(':scope > .rsec-head > .letter');
+    const text = h2 ? h2.textContent.trim() : '';
+    const l = letter ? letter.textContent.trim() : '';
+    return l && text ? (l + '. ' + text) : text;
+  };
+  const heroMonth = hero.querySelector('h1');
+  const heroTitle = 'Executive Summary — Weekly Business Report' + (heroMonth ? ' · ' + heroMonth.textContent.trim() : '');
+
+  const groups = [
+    { title: heroTitle, items: [hero] },
+    { title: [sectionHeading(sections[0]), sectionHeading(sections[1])].filter(Boolean).join('     ·     '), items: [sections[0], sections[1]] },
+    { title: [sectionHeading(sections[2]), sectionHeading(sections[3])].filter(Boolean).join('     ·     '), items: [sections[2], sections[3]] },
+    { title: [sectionHeading(sections[4]), sectionHeading(sections[5])].filter(Boolean).join('     ·     '), items: [sections[4], sections[5]] },
+    { title: sectionHeading(sections[6]), items: [sections[6]] }
+  ];
+
+  const origLabel = btnEl ? btnEl.textContent : null;
+  if (btnEl) { btnEl.disabled = true; btnEl.textContent = '⏳ Building slides…'; }
+  try {
+    const pptx = new PptxGenJS();
+    pptx.defineLayout({ name: 'WIDE', width: 13.33, height: 7.5 });
+    pptx.layout = 'WIDE';
+    pptx.title = 'OxeFit Weekly Report — ' + fmtMonth(computed.now);
+
+    const titleTop = 0.22, titleH = 0.5, ruleY = 0.82, contentTop = 0.98;
+    for (const group of groups) {
+      const canvas = await renderGroupToCanvas(group.items);
+      const dataUrl = canvas.toDataURL('image/png');
+      const slide = pptx.addSlide();
+      slide.background = { color: '0B1226' };
+
+      slide.addText(group.title || 'OxeFit Weekly Report', {
+        x: 0.4, y: titleTop, w: 13.33 - 0.8, h: titleH,
+        fontFace: 'Arial', fontSize: 18, bold: true, color: 'FFFFFF',
+        align: 'left', valign: 'middle'
+      });
+      slide.addShape('line', {
+        x: 0.4, y: ruleY, w: 13.33 - 0.8, h: 0,
+        line: { color: '2A3A66', width: 1 }
+      });
+
+      const marginIn = 0.35;
+      const maxW = 13.33 - marginIn * 2, maxH = 7.5 - contentTop - marginIn;
+      const ratio = canvas.width / canvas.height;
+      let w = maxW, h = w / ratio;
+      if (h > maxH) { h = maxH; w = h * ratio; }
+      const x = (13.33 - w) / 2, y = contentTop + (maxH - h) / 2;
+      slide.addImage({ data: dataUrl, x, y, w, h });
+    }
+
+    const fname = 'OxeFit_Weekly_Report_' + fmtMonth(computed.now).replace(/\s+/g, '_') + '.pptx';
+    await pptx.writeFile({ fileName: fname });
+  } catch (err) {
+    console.error(err);
+    alert('PowerPoint export failed: ' + (err && err.message ? err.message : err));
+  } finally {
+    if (btnEl) { btnEl.disabled = false; btnEl.textContent = origLabel; }
+  }
+}
+
+// Clones the given .report-hero / .rsec element(s) into an offscreen,
+// fixed-width container (stacked vertically, same dark theme) and
+// rasterizes it with html2canvas. Cloning means every card, table and
+// inline-SVG donut chart already on screen is captured exactly as
+// rendered — nothing is redrawn or re-typed for the slide.
+async function renderGroupToCanvas(elements) {
+  const wrapper = document.createElement('div');
+  wrapper.style.cssText = 'position:fixed;left:-99999px;top:0;width:1600px;background:#0B1226;padding:36px;box-sizing:border-box;';
+  elements.forEach(el => {
+    if (!el) return;
+    const clone = el.cloneNode(true);
+    clone.style.marginBottom = '28px';
+    clone.style.marginLeft = '0';
+    clone.style.marginRight = '0';
+    wrapper.appendChild(clone);
+  });
+  document.body.appendChild(wrapper);
+  await new Promise(r => setTimeout(r, 60)); // let layout/webfonts settle
+  let canvas;
+  try {
+    canvas = await html2canvas(wrapper, { backgroundColor: '#0B1226', scale: 2, useCORS: true });
+  } finally {
+    document.body.removeChild(wrapper);
+  }
+  return canvas;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   TABS + BOOT
+════════════════════════════════════════════════════════════════════ */
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tabpane').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+applyVersionTags();
+document.querySelectorAll('.currency-btn').forEach(b => b.classList.toggle('active', b.dataset.cur === displayCurrency));
+initOneDrive();
+</script>
+</body>
+</html>
